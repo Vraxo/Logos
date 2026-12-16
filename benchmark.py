@@ -52,6 +52,17 @@ def run_case(case: dict[str, Any]) -> list[str]:
     return responses
 
 
+def record_observation(record: dict[str, Any], outputs: list[str]) -> None:
+    """Persist the latest response and retain every distinct observed sequence."""
+    history = record.setdefault("observed_history", [])
+    previous = record.get("observed_responses")
+    if previous is not None and previous not in history:
+        history.append(previous)
+    if outputs not in history:
+        history.append(outputs)
+    record["observed_responses"] = outputs
+
+
 def classify(
     outputs: list[str],
     record: dict[str, Any] | None,
@@ -203,7 +214,7 @@ def evaluate(
             case["id"],
             {"approved_responses": None, "rejected_responses": []},
         )
-        record["observed_responses"] = outputs
+        record_observation(record, outputs)
         results.append({
             "case": case,
             "outputs": outputs,

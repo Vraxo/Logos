@@ -5,7 +5,15 @@
       "approved_responses": null,
       "rejected_responses": [],
       "observed_responses": [
-        "I don't know."
+        "What path should I use?"
+      ],
+      "observed_history": [
+        [
+          "I don't know."
+        ],
+        [
+          "What path should I use?"
+        ]
       ]
     }
   }

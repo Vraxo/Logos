@@ -2,7 +2,7 @@ import json
 import unittest
 from pathlib import Path
 
-from benchmark import classify
+from benchmark import classify, record_observation
 
 
 class BenchmarkBaselineTests(unittest.TestCase):
@@ -36,6 +36,23 @@ class BenchmarkBaselineTests(unittest.TestCase):
             "rejected_responses": [["No."]],
         }
         self.assertEqual("new", classify(["Yes."], record))
+
+    def test_observation_history_preserves_old_and_new_responses_without_approval(self):
+        record = {
+            "approved_responses": None,
+            "rejected_responses": [],
+            "observed_responses": ["I don't know."],
+        }
+
+        record_observation(record, ["What path should I use?"])
+        record_observation(record, ["What path should I use?"])
+
+        self.assertEqual(["What path should I use?"], record["observed_responses"])
+        self.assertEqual(
+            [["I don't know."], ["What path should I use?"]],
+            record["observed_history"],
+        )
+        self.assertIsNone(record["approved_responses"])
 
     def test_initial_suite_has_seventy_eight_unique_cases(self):
         path = Path(__file__).resolve().parents[1] / "benchmark" / "cases.json"

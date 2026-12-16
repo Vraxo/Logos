@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 
-from symbolic_sequence import Atom, SymbolicConversationModel, SymbolicLanguageContinuation, Token
+from symbolic_sequence import Atom, Expression, SymbolicConversationModel, SymbolicLanguageContinuation, Token
 
 
 class SymbolicConversationModelTests(unittest.TestCase):
@@ -105,13 +105,43 @@ class SymbolicConversationModelTests(unittest.TestCase):
         self.assertEqual("complete", second.status)
         self.assertEqual("The cat sat on the mat.", second.text)
 
-    def test_unavailable_tool_use_is_not_selected_by_an_external_planner(self):
+    def test_create_file_request_asks_for_missing_path_without_executing(self):
         result = self.model.respond_to("Create a file.")
 
         self.assertEqual("complete", result.status)
-        self.assertEqual("I don't know.", result.text)
+        self.assertEqual("clarification", result.response_type)
+        self.assertEqual("What path should I use?", result.text)
+        self.assertEqual(("path",), result.missing_arguments)
+        self.assertEqual("create_file", result.tool_name)
+        self.assertEqual(
+            ("<assistant>", "What", "path", "should", "I", "use", "?", "</turn>"),
+            self.model.stream.values()[-8:],
+        )
         self.assertNotIn("<tool_call>", self.model.stream.values())
         self.assertNotIn("create_file", self.model.stream.values())
+
+    def test_clarification_construction_generalizes_to_other_parameter_names(self):
+        self.model.begin_continuation(
+            Expression("ClarificationResponse", ("destination",)),
+            (),
+            rule_provider=self.model._conversation_rules_for,
+        )
+        result = self.model.generate_response()
+
+        self.assertEqual("complete", result.status)
+        self.assertEqual("What destination should I use?", result.text)
+        self.assertEqual(
+            ("<assistant>", "What", "destination", "should", "I", "use", "?", "</turn>"),
+            self.model.stream.values(),
+        )
+
+    def test_tool_catalog_capabilities_are_available_as_shared_facts(self):
+        self.assertTrue(self.model.knowledge.query_atom(
+            Atom("tool_effect", ("create_file", "entity_exists", "file"))
+        ))
+        self.assertTrue(self.model.knowledge.query_atom(
+            Atom("tool_parameter", ("create_file", "path", "required"))
+        ))
 
     def test_tool_results_are_appended_to_the_same_conversation_stream(self):
         self.model.register_tool(
@@ -241,13 +271,13 @@ class SymbolicConversationModelTests(unittest.TestCase):
 
         result = self.model.respond_to("Create a file.")
 
-        self.assertEqual("needs_input", result.status)
+        self.assertEqual("complete", result.status)
+        self.assertEqual("clarification", result.response_type)
+        self.assertEqual("What path should I use?", result.text)
         self.assertEqual(("path",), result.missing_arguments)
         self.assertEqual("create_file", result.tool_name)
-        self.assertEqual((), result.generated_tokens)
         self.assertNotIn("<tool_call>", self.model.stream.values())
-
-    def test_missing_tool_arguments_block_generation_without_partial_markers(self):
+    def test_missing_tool_arguments_generate_a_generic_clarification(self):
         self.model.register_tool(
             "write_file",
             lambda arguments: arguments,
@@ -260,12 +290,11 @@ class SymbolicConversationModelTests(unittest.TestCase):
 
         result = self.model.generate_response()
 
-        self.assertEqual("needs_input", result.status)
+        self.assertEqual("complete", result.status)
+        self.assertEqual("What path should I use?", result.text)
         self.assertEqual(("path",), result.missing_arguments)
         self.assertEqual("write_file", result.tool_name)
-        self.assertEqual((), result.generated_tokens)
-        self.assertNotIn("<assistant>", self.model.stream.values())
-
+        self.assertIn("<assistant>", self.model.stream.values())
     def test_confirmation_requirement_blocks_tool_call_generation(self):
         self.model.register_tool(
             "write_file",
