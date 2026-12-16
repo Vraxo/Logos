@@ -9,6 +9,7 @@ from benchmark import (
     record_observation,
     render_report,
     run_case_with_trace,
+    QUICK_CASE_IDS,
 )
 
 
@@ -152,6 +153,17 @@ class BenchmarkBaselineTests(unittest.TestCase):
         self.assertIn("— not approved —", report)
         self.assertIn(":continue the cat sat on the", report)
         self.assertIn("| **NEW** |", report)
+
+    def test_quick_suite_is_a_small_representative_subset(self):
+        path = Path(__file__).resolve().parents[1] / "benchmark" / "cases.json"
+        with path.open("r", encoding="utf-8") as file:
+            cases = json.load(file)["cases"]
+        by_id = {case["id"]: case for case in cases}
+        self.assertTrue(set(QUICK_CASE_IDS).issubset(by_id))
+        self.assertLess(len(QUICK_CASE_IDS), len(cases) // 2)
+        self.assertIn("continuation", {by_id[item]["mode"] for item in QUICK_CASE_IDS})
+        self.assertIn("dialogue", {by_id[item]["mode"] for item in QUICK_CASE_IDS})
+        self.assertIn("goal", {by_id[item]["mode"] for item in QUICK_CASE_IDS})
 
     def test_initial_suite_has_seventy_eight_unique_cases(self):
         path = Path(__file__).resolve().parents[1] / "benchmark" / "cases.json"
