@@ -354,6 +354,12 @@ class SymbolicConversationModel:
             return self._tool_result_rules_for(expression)
         if expression.name == "ToolCallReady":
             return self._tool_call_rules_for(expression)
+        if expression.name == "ToolArgumentSequence":
+            return self._tool_argument_sequence_rules_for(expression)
+        if expression.name == "ToolArgumentName":
+            return self._tool_argument_name_rules_for(expression)
+        if expression.name == "ToolArgumentValue":
+            return self._tool_argument_value_rules_for(expression)
         if expression != Expression("ConversationResponse"):
             return ()
 
@@ -450,7 +456,7 @@ class SymbolicConversationModel:
         self,
         expression: Expression,
     ) -> tuple[SequenceRewriteRule, ...]:
-        """Derive complete tool calls from effect and argument facts in inference."""
+        """Select a capability and begin a token-by-token tool-call derivation."""
         if not expression.arguments or not isinstance(expression.arguments[0], str):
             return ()
 
@@ -497,71 +503,26 @@ class SymbolicConversationModel:
 
         tool_name = tool_names[0]
         self._tool_name = tool_name
-        arguments: dict[str, object] = {}
-        missing: list[str] = []
-        parameters = self.knowledge.query_atom(
-            Atom("tool_parameter", (tool_name, "?field", "?requirement"))
+        parameters = self._ordered_tool_parameters(tool_name)
+        missing = tuple(
+            field_name
+            for field_name, requirement in parameters
+            if requirement == "required"
+            and not self._tool_parameter_is_available(
+                tool_name,
+                field_name,
+                goal_arguments,
+            )
         )
-        for parameter in parameters:
-            field_name = parameter["?field"]
-            requirement = parameter["?requirement"]
-            sources = self.knowledge.query_atom(
-                Atom("tool_parameter_source", (tool_name, field_name, "?source"))
-            )
-            source = sources[0]["?source"] if sources else field_name
-            supplied_values = self.knowledge.query_atom(
-                Atom("goal_argument", (source, "?json_value"))
-            )
-            defaults = self.knowledge.query_atom(
-                Atom("tool_parameter_default", (tool_name, field_name, "?default"))
-            )
-            fallbacks = self.knowledge.query_atom(
-                Atom(
-                    "tool_parameter_fallback",
-                    (tool_name, field_name, "?strategy", "?prefix", "?suffix"),
-                )
-            )
-
-            if supplied_values:
-                try:
-                    arguments[field_name] = json.loads(supplied_values[0]["?json_value"])
-                except json.JSONDecodeError:
-                    self._tool_status = "invalid_arguments"
-                    return ()
-            elif defaults:
-                try:
-                    arguments[field_name] = json.loads(defaults[0]["?default"])
-                except json.JSONDecodeError:
-                    self._tool_status = "invalid_arguments"
-                    return ()
-            elif fallbacks:
-                strategy = fallbacks[0]["?strategy"]
-                prefix = fallbacks[0]["?prefix"]
-                suffix = fallbacks[0]["?suffix"]
-                if strategy == "resource_name" and goal_arguments:
-                    resource = goal_arguments[-1].casefold()
-                    resource_name = "_".join(
-                        part for part in resource.replace("-", " ").split()
-                        if part.isalnum()
-                    )
-                    if resource_name:
-                        arguments[field_name] = f"{prefix}{resource_name}{suffix}"
-                    elif requirement == "required":
-                        missing.append(field_name)
-                elif requirement == "required":
-                    missing.append(field_name)
-            elif requirement == "required":
-                missing.append(field_name)
-
         if missing:
             self._tool_status = "needs_input"
-            self._tool_missing_arguments = tuple(sorted(missing))
+            self._tool_missing_arguments = missing
             self._response_type = "clarification"
             return (
                 SequenceRewriteRule(
                     "clarify-missing-required-parameter",
                     expression,
-                    (Expression("ClarificationResponse", (self._tool_missing_arguments[0],)),),
+                    (Expression("ClarificationResponse", (missing[0],)),),
                 ),
             )
 
@@ -582,24 +543,270 @@ class SymbolicConversationModel:
             self._tool_status = "needs_confirmation"
             return ()
 
-        payload = json.dumps(
-            arguments,
-            ensure_ascii=False,
-            sort_keys=True,
-            separators=(",", ":"),
-        )
+        self._response_type = "tool_call"
         return (
             SequenceRewriteRule(
-                f"invoke-{tool_name}",
+                f"begin-{tool_name}-call",
                 expression,
                 (
                     Terminal("<assistant>"),
                     Terminal("<tool_call>"),
                     Terminal(tool_name),
-                    Terminal(payload),
+                    Expression("ToolArgumentSequence", (tool_name, "0", *goal_arguments)),
                     Terminal("</tool_call>"),
                     Terminal("</turn>"),
                 ),
+            ),
+        )
+
+    def _ordered_tool_parameters(
+        self,
+        tool_name: str,
+    ) -> tuple[tuple[str, str], ...]:
+        """Return required fields first, then optional fields, in stable name order."""
+        parameters = self.knowledge.query_atom(
+            Atom("tool_parameter", (tool_name, "?field", "?requirement"))
+        )
+        ordered = {
+            (answer["?field"], answer["?requirement"])
+            for answer in parameters
+        }
+        return tuple(sorted(
+            ordered,
+            key=lambda parameter: (
+                parameter[1] != "required",
+                parameter[0],
+            ),
+        ))
+
+    def _tool_parameter_source(self, tool_name: str, field_name: str) -> str:
+        sources = self.knowledge.query_atom(
+            Atom("tool_parameter_source", (tool_name, field_name, "?source"))
+        )
+        return sources[0]["?source"] if sources else field_name
+
+    def _tool_parameter_is_available(
+        self,
+        tool_name: str,
+        field_name: str,
+        goal_arguments: tuple[str, ...],
+    ) -> bool:
+        """Check argument provenance without materializing its value."""
+        source = self._tool_parameter_source(tool_name, field_name)
+        supplied = self.knowledge.query_atom(
+            Atom("goal_argument", (source, "?json_value"))
+        )
+        if supplied:
+            return True
+
+        defaults = self.knowledge.query_atom(
+            Atom("tool_parameter_default", (tool_name, field_name, "?default"))
+        )
+        if defaults:
+            return True
+
+        fallbacks = self.knowledge.query_atom(
+            Atom(
+                "tool_parameter_fallback",
+                (tool_name, field_name, "?strategy", "?prefix", "?suffix"),
+            )
+        )
+        for fallback in fallbacks:
+            strategy = fallback["?strategy"]
+            prefix = fallback["?prefix"]
+            suffix = fallback["?suffix"]
+            if strategy != "resource_name" or not goal_arguments:
+                continue
+            resource = goal_arguments[-1].casefold()
+            resource_name = "_".join(
+                part for part in resource.replace("-", " ").split()
+                if part.isalnum()
+            )
+            if resource_name and isinstance(prefix, str) and isinstance(suffix, str):
+                return True
+        return False
+
+    def _resolve_tool_parameter(
+        self,
+        tool_name: str,
+        field_name: str,
+        goal_arguments: tuple[str, ...],
+    ) -> tuple[str, str | None]:
+        """Resolve exactly one argument to a JSON scalar token when it is requested."""
+        source = self._tool_parameter_source(tool_name, field_name)
+        supplied = self.knowledge.query_atom(
+            Atom("goal_argument", (source, "?json_value"))
+        )
+        if supplied:
+            encoded = supplied[0]["?json_value"]
+            try:
+                value = json.loads(encoded)
+            except (TypeError, json.JSONDecodeError):
+                return "invalid", None
+            return "available", json.dumps(
+                value,
+                ensure_ascii=False,
+                sort_keys=True,
+                separators=(",", ":"),
+            )
+
+        defaults = self.knowledge.query_atom(
+            Atom("tool_parameter_default", (tool_name, field_name, "?default"))
+        )
+        if defaults:
+            encoded = defaults[0]["?default"]
+            try:
+                value = json.loads(encoded)
+            except (TypeError, json.JSONDecodeError):
+                return "invalid", None
+            return "available", json.dumps(
+                value,
+                ensure_ascii=False,
+                sort_keys=True,
+                separators=(",", ":"),
+            )
+
+        fallbacks = self.knowledge.query_atom(
+            Atom(
+                "tool_parameter_fallback",
+                (tool_name, field_name, "?strategy", "?prefix", "?suffix"),
+            )
+        )
+        for fallback in fallbacks:
+            if fallback["?strategy"] != "resource_name" or not goal_arguments:
+                continue
+            resource = goal_arguments[-1].casefold()
+            resource_name = "_".join(
+                part for part in resource.replace("-", " ").split()
+                if part.isalnum()
+            )
+            if resource_name:
+                value = f"{fallback['?prefix']}{resource_name}{fallback['?suffix']}"
+                return "available", json.dumps(value, ensure_ascii=False)
+        return "missing", None
+
+    def _tool_argument_sequence_rules_for(
+        self,
+        expression: Expression,
+    ) -> tuple[SequenceRewriteRule, ...]:
+        """Expose the next argument as a continuation subgoal, not a prebuilt payload."""
+        if len(expression.arguments) < 2:
+            return ()
+        tool_name, raw_index = expression.arguments[:2]
+        goal_arguments = expression.arguments[2:]
+        if (
+            not isinstance(tool_name, str)
+            or not isinstance(raw_index, str)
+            or any(not isinstance(argument, str) for argument in goal_arguments)
+        ):
+            return ()
+        try:
+            index = int(raw_index)
+        except ValueError:
+            return ()
+        if index < 0:
+            return ()
+
+        parameters = self._ordered_tool_parameters(tool_name)
+        if index >= len(parameters):
+            return (
+                SequenceRewriteRule(
+                    "finish-tool-argument-sequence",
+                    expression,
+                    (),
+                ),
+            )
+
+        field_name, requirement = parameters[index]
+        if not self._tool_parameter_is_available(tool_name, field_name, goal_arguments):
+            if requirement == "required":
+                self._tool_status = "invalid_arguments"
+                return ()
+            return (
+                SequenceRewriteRule(
+                    "omit-unavailable-optional-argument",
+                    expression,
+                    (
+                        Expression(
+                            "ToolArgumentSequence",
+                            (tool_name, str(index + 1), *goal_arguments),
+                        ),
+                    ),
+                ),
+            )
+
+        return (
+            SequenceRewriteRule(
+                f"begin-argument-{field_name}",
+                expression,
+                (
+                    Terminal("<tool_argument>"),
+                    Expression("ToolArgumentName", (tool_name, str(index), *goal_arguments)),
+                    Expression("ToolArgumentValue", (tool_name, field_name, *goal_arguments)),
+                    Terminal("</tool_argument>"),
+                    Expression(
+                        "ToolArgumentSequence",
+                        (tool_name, str(index + 1), *goal_arguments),
+                    ),
+                ),
+            ),
+        )
+
+    def _tool_argument_name_rules_for(
+        self,
+        expression: Expression,
+    ) -> tuple[SequenceRewriteRule, ...]:
+        """Generate the current argument's field name as its own next token."""
+        if len(expression.arguments) < 2:
+            return ()
+        tool_name, raw_index = expression.arguments[:2]
+        if not isinstance(tool_name, str) or not isinstance(raw_index, str):
+            return ()
+        try:
+            index = int(raw_index)
+        except ValueError:
+            return ()
+        parameters = self._ordered_tool_parameters(tool_name)
+        if index < 0 or index >= len(parameters):
+            return ()
+        field_name = parameters[index][0]
+        return (
+            SequenceRewriteRule(
+                f"emit-argument-name-{field_name}",
+                expression,
+                (Terminal(field_name),),
+            ),
+        )
+
+    def _tool_argument_value_rules_for(
+        self,
+        expression: Expression,
+    ) -> tuple[SequenceRewriteRule, ...]:
+        """Resolve the current field only after its name has been emitted."""
+        if len(expression.arguments) < 2:
+            return ()
+        tool_name, field_name = expression.arguments[:2]
+        goal_arguments = expression.arguments[2:]
+        if (
+            not isinstance(tool_name, str)
+            or not isinstance(field_name, str)
+            or any(not isinstance(argument, str) for argument in goal_arguments)
+        ):
+            return ()
+
+        status, encoded = self._resolve_tool_parameter(
+            tool_name,
+            field_name,
+            goal_arguments,
+        )
+        if status != "available" or encoded is None:
+            self._tool_status = "invalid_arguments" if status == "invalid" else "blocked"
+            return ()
+        return (
+            SequenceRewriteRule(
+                f"emit-argument-value-{field_name}",
+                expression,
+                (Terminal(encoded),),
             ),
         )
 

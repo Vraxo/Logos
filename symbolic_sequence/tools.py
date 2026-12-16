@@ -238,27 +238,20 @@ class ToolRegistry:
         end: int,
     ) -> ToolResult:
         values = [stream[index].value for index in range(start, end)]
-        if len(values) < 2:
-            raise ToolCallError("A tool call needs a name and a JSON object.")
+        if not values:
+            raise ToolCallError("A tool call needs a name.")
 
         name = values[0]
         tool = self._tools.get(name)
         if tool is None:
             raise ToolCallError(f"Unknown tool: {name}")
 
-        try:
-            if len(values) == 2 and values[1].startswith("json64_"):
-                encoded = values[1][7:]
-                padding = "=" * (-len(encoded) % 4)
-                payload = base64.urlsafe_b64decode(encoded + padding).decode("utf-8")
-            else:
-                payload = " ".join(values[1:])
-            arguments = json.loads(payload)
-        except (json.JSONDecodeError, UnicodeDecodeError, ValueError) as error:
-            raise ToolCallError(f"Invalid JSON for tool {name}.") from error
-
-        if not isinstance(arguments, dict):
-            raise ToolCallError("Tool arguments must be a JSON object.")
+        if len(values) == 1:
+            arguments: dict[str, object] = {}
+        elif values[1] == "<tool_argument>":
+            arguments = self._parse_sequential_arguments(name, values[1:])
+        else:
+            arguments = self._parse_legacy_arguments(name, values[1:])
 
         supplied = frozenset(arguments)
         missing = tool.required_fields - supplied
@@ -279,6 +272,64 @@ class ToolRegistry:
             raise ToolCallError(f"Tool {name} failed: {error}") from error
 
         return ToolResult(name, value)
+
+    @staticmethod
+    def _parse_sequential_arguments(
+        name: str,
+        values: list[str],
+    ) -> dict[str, object]:
+        """Parse one explicitly delimited key/value pair at a time."""
+        arguments: dict[str, object] = {}
+        index = 0
+        while index < len(values):
+            if values[index] != "<tool_argument>":
+                raise ToolCallError(
+                    f"Malformed argument sequence for tool {name}: "
+                    "expected <tool_argument>."
+                )
+            if index + 3 >= len(values) or values[index + 3] != "</tool_argument>":
+                raise ToolCallError(
+                    f"Malformed argument sequence for tool {name}: "
+                    "argument is incomplete."
+                )
+
+            field_name = values[index + 1]
+            encoded_value = values[index + 2]
+            if not field_name or any(character.isspace() for character in field_name):
+                raise ToolCallError(f"Invalid argument name for tool {name}.")
+            if field_name in arguments:
+                raise ToolCallError(f"Duplicate argument for {name}: {field_name}")
+            try:
+                arguments[field_name] = json.loads(encoded_value)
+            except (TypeError, json.JSONDecodeError) as error:
+                raise ToolCallError(
+                    f"Invalid JSON value for {name}.{field_name}."
+                ) from error
+
+            index += 4
+
+        return arguments
+
+    @staticmethod
+    def _parse_legacy_arguments(
+        name: str,
+        values: list[str],
+    ) -> dict[str, object]:
+        """Accept historical JSON-payload calls while new calls use sequential fields."""
+        try:
+            if len(values) == 1 and values[0].startswith("json64_"):
+                encoded = values[0][7:]
+                padding = "=" * (-len(encoded) % 4)
+                payload = base64.urlsafe_b64decode(encoded + padding).decode("utf-8")
+            else:
+                payload = " ".join(values)
+            arguments = json.loads(payload)
+        except (json.JSONDecodeError, UnicodeDecodeError, ValueError) as error:
+            raise ToolCallError(f"Invalid JSON for tool {name}.") from error
+
+        if not isinstance(arguments, dict):
+            raise ToolCallError("Tool arguments must be a JSON object.")
+        return arguments
 
 
 @dataclass(frozen=True, slots=True)
