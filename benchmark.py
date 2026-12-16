@@ -297,8 +297,23 @@ def _summary(results):
     }
 
 
+def _table_cell(values):
+    """Format one or more user-visible values for a compact Markdown table."""
+    if values is None:
+        return "—"
+
+    cells = []
+    for index, value in enumerate(values, start=1):
+        escaped = html.escape(str(value)).replace("|", "&#124;")
+        escaped = escaped.replace("\r\n", "\n").replace("\n", "<br>")
+        if len(values) > 1:
+            escaped = f"{index}. {escaped}"
+        cells.append(escaped)
+    return "<br>".join(cells)
+
+
 def render_report(results):
-    """Render a compact index followed by expandable, trace-first case reports."""
+    """Render the benchmark as one input/expected/actual comparison table."""
     counts = _summary(results)
     lines = [
         "# Logos capability benchmark",
@@ -307,100 +322,41 @@ def render_report(results):
         f"**{counts['approved']} approved** · "
         f"**{counts['changed']} changed** · "
         f"**{counts['new']} new** · "
-        f"**{counts['rejected']} previously rejected**",
+        f"**{counts['rejected']} rejected**",
         "",
-        "A case is approved only when both its response sequence and exact token trace match. "
-        "This is a review ledger, not an automatic quality score.",
-        "",
-        "## Case index",
-        "",
-        ]
+        "| Case | Input | Expected output | Actual output | Status |",
+        "|---|---|---|---|---|",
+    ]
 
     for item in results:
         case = item["case"]
-        input_text = " / ".join(_case_input(case))
-        response_text = " / ".join(item["observation"]["responses"])
+        expected = None if item.get("previous") is None else item["previous"].get("responses")
+        actual = item["observation"].get("responses")
         lines.append(
-            f"- **{item['status'].upper()}** · <code>{html.escape(case['id'])}</code> · "
-            f"{html.escape(case['category'])} — "
-            f"{html.escape(input_text)} → {html.escape(response_text)}"
+            f"| {html.escape(case['id'])} "
+            f"| {_table_cell(_case_input(case))} "
+            f"| {_table_cell(expected) if expected is not None else '— not approved —'} "
+            f"| {_table_cell(actual)} "
+            f"| **{item['status'].upper()}** |"
         )
-
-    lines.extend(["", "## Case details", ""])
-    for item in results:
-        case = item["case"]
-        observation = item["observation"]
-        previous = item.get("previous")
-        inputs = _case_input(case)
-        summary = (
-            f"<strong>{item['status'].upper()}</strong> · "
-            f"<code>{html.escape(case['id'])}</code> · "
-            f"{html.escape(case['category'])} — "
-            f"{html.escape(' / '.join(inputs))}"
-        )
-        lines.extend([
-            "<details>",
-            f"<summary>{summary}</summary>",
-            "",
-            "### Input",
-            "",
-        ])
-        for turn_number, input_text in enumerate(inputs, start=1):
-            label = "Prefix" if case["mode"] == "continuation" else (
-                "Request" if case["mode"] == "goal" else f"Turn {turn_number}"
-            )
-            lines.extend([f"**{label}**", "", "~~~text", input_text, "~~~", ""])
-        lines.extend([
-            "### Current response",
-            "",
-            _render_responses(observation["responses"]),
-            "",
-            "### Generated and executed token trace",
-            "",
-            render_trace(observation.get("trace")),
-            "",
-        ])
-        if previous is not None:
-            lines.extend([
-                "### Previously approved response",
-                "",
-                _render_responses(previous.get("responses")),
-                "",
-                "### Previously approved trace",
-                "",
-                render_trace(previous.get("trace")),
-                "",
-            ])
-        lines.extend(["</details>", ""])
 
     lines.extend([
-        "## Review meanings",
         "",
-        "- **Approved:** exact response and token trace match the human-approved observation.",
-        "- **Changed:** response or trace differs from the approved observation; review it.",
-        "- **New:** no observation has been approved yet.",
-        "- **Rejected:** this exact response-and-trace observation was previously rejected.",
+        "Expected output means the last human-approved response. Status also checks the "
+        "underlying token trace, so a case can be marked **CHANGED** even when its visible "
+        "response is identical.",
         "",
     ])
-    return "\n".join(lines)
+    return "\\n".join(lines)
 
 
 def _print_observation(label, observation):
-    print(label + ":")
+    print(f"{label}:")
     if observation is None:
-        print("  (none)")
+        print("  — not approved —")
         return
-    for response in observation.get("responses", []):
-        print(f"  Response: {response}")
-    for event in observation.get("trace") or []:
-        print(
-            f"  {event['index']:04d} "
-            f"{event['source']:<8} "
-            f"{event['phase']:<12} "
-            f"{event['token']}"
-        )
-    if observation.get("trace") is None:
-        print("  (no approved trace; legacy response-only approval)")
+    for index, response in enumerate(observation.get("responses", []), start=1):
+        print(f"  {index}. {response}")
 
 
 def review(results, baseline):
@@ -414,8 +370,21 @@ def review(results, baseline):
         for index, input_text in enumerate(_case_input(case), start=1):
             print(f"Input {index}: {input_text}")
 
-        _print_observation("Previously approved", item.get("previous"))
-        _print_observation("Current observation", item["observation"])
+        previous = item.get("previous")
+        _print_observation(
+            "Expected output",
+            previous,
+        )
+        _print_observation(
+            "Actual output",
+            item["observation"],
+        )
+        if previous is None:
+            print("Trace comparison: no approved trace yet.")
+        elif previous.get("trace") != item["observation"].get("trace"):
+            print("Trace comparison: changed (full trace is in latest.json).")
+        else:
+            print("Trace comparison: unchanged.")
 
         while True:
             choice = input(" [a]pprove / [r]eject / [s]kip? ").strip().casefold()
