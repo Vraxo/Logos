@@ -238,27 +238,20 @@ class ToolRegistry:
         end: int,
     ) -> ToolResult:
         values = [stream[index].value for index in range(start, end)]
-        if len(values) < 2:
-            raise ToolCallError("A tool call needs a name and a JSON object.")
+        if not values:
+            raise ToolCallError("A tool call needs a name.")
 
         name = values[0]
         tool = self._tools.get(name)
         if tool is None:
             raise ToolCallError(f"Unknown tool: {name}")
 
-        try:
-            if len(values) == 2 and values[1].startswith("json64_"):
-                encoded = values[1][7:]
-                padding = "=" * (-len(encoded) % 4)
-                payload = base64.urlsafe_b64decode(encoded + padding).decode("utf-8")
-            else:
-                payload = " ".join(values[1:])
-            arguments = json.loads(payload)
-        except (json.JSONDecodeError, UnicodeDecodeError, ValueError) as error:
-            raise ToolCallError(f"Invalid JSON for tool {name}.") from error
-
-        if not isinstance(arguments, dict):
-            raise ToolCallError("Tool arguments must be a JSON object.")
+        if len(values) == 1:
+            arguments: dict[str, object] = {}
+        elif values[1] == "(":
+            arguments = self._parse_function_arguments(name, values[2:])
+        else:
+            arguments = self._parse_legacy_arguments(name, values[1:])
 
         supplied = frozenset(arguments)
         missing = tool.required_fields - supplied
@@ -279,6 +272,108 @@ class ToolRegistry:
             raise ToolCallError(f"Tool {name} failed: {error}") from error
 
         return ToolResult(name, value)
+
+    @staticmethod
+    def _parse_function_arguments(
+        name: str,
+        values: list[str],
+    ) -> dict[str, object]:
+        """Parse sequential key/value symbols while respecting JSON string and nesting."""
+        if not values or values[-1] != ")":
+            raise ToolCallError(f"Malformed argument list for tool {name}: missing ')'.")
+        entries = values[:-1]
+        if not entries:
+            return {}
+
+        arguments: dict[str, object] = {}
+        index = 0
+        while index < len(entries):
+            if index + 2 >= len(entries) or entries[index + 1] != "=":
+                raise ToolCallError(
+                    f"Malformed argument list for tool {name}: expected name = value."
+                )
+
+            field_name = entries[index]
+            if not field_name:
+                raise ToolCallError(f"Invalid argument name for tool {name}.")
+            if field_name in arguments:
+                raise ToolCallError(f"Duplicate argument for {name}: {field_name}")
+
+            value_start = index + 2
+            value_end = value_start
+            inside_string = False
+            escaped = False
+            nesting = 0
+
+            while value_end < len(entries):
+                token = entries[value_end]
+                if not inside_string and nesting == 0 and token == ",":
+                    break
+
+                for character in token:
+                    if inside_string:
+                        if escaped:
+                            escaped = False
+                        elif character == "\\":
+                            escaped = True
+                        elif character == '"':
+                            inside_string = False
+                    elif character == '"':
+                        inside_string = True
+                    elif character in "[{":
+                        nesting += 1
+                    elif character in "]}":
+                        nesting -= 1
+
+                value_end += 1
+
+            encoded_value = " ".join(entries[value_start:value_end])
+            if not encoded_value:
+                raise ToolCallError(
+                    f"Malformed argument list for tool {name}: missing value for {field_name}."
+                )
+            try:
+                arguments[field_name] = json.loads(encoded_value)
+            except (TypeError, json.JSONDecodeError) as error:
+                raise ToolCallError(
+                    f"Invalid JSON value for {name}.{field_name}."
+                ) from error
+
+            index = value_end
+            if index == len(entries):
+                break
+            if entries[index] != ",":
+                raise ToolCallError(
+                    f"Malformed argument list for tool {name}: expected ','."
+                )
+            index += 1
+            if index == len(entries):
+                raise ToolCallError(
+                    f"Malformed argument list for tool {name}: trailing comma."
+                )
+
+        return arguments
+
+    @staticmethod
+    def _parse_legacy_arguments(
+        name: str,
+        values: list[str],
+    ) -> dict[str, object]:
+        """Accept historical JSON-payload calls while new calls use function syntax."""
+        try:
+            if len(values) == 1 and values[0].startswith("json64_"):
+                encoded = values[0][7:]
+                padding = "=" * (-len(encoded) % 4)
+                payload = base64.urlsafe_b64decode(encoded + padding).decode("utf-8")
+            else:
+                payload = " ".join(values)
+            arguments = json.loads(payload)
+        except (json.JSONDecodeError, UnicodeDecodeError, ValueError) as error:
+            raise ToolCallError(f"Invalid JSON for tool {name}.") from error
+
+        if not isinstance(arguments, dict):
+            raise ToolCallError("Tool arguments must be a JSON object.")
+        return arguments
 
 
 @dataclass(frozen=True, slots=True)

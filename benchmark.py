@@ -63,7 +63,7 @@ def _append_executor_trace(trace, model, start):
 
 def _finish_tool_call(model, result, trace):
     """Execute only a completed model-generated call and resume generation."""
-    if result.response_type != "tool_call":
+    if result.response_type != "tool_call" or result.status != "complete":
         return result
 
     current = model.stream.values()
