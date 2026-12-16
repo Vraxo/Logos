@@ -53,7 +53,9 @@ class InteractiveChatTests(unittest.TestCase):
         self.assertIn("Facts: 11", output)
         self.assertIn("Rules: 1", output)
         self.assertIn("Language knowledge: static", output)
-        self.assertTrue(any("<user>" in line and "<assistant>" in line for line in output))
+        stream_lines = [line for line in output if line[:4].isdigit() and line[4:5] == " "]
+        self.assertTrue(any(line.endswith(" <user>") for line in stream_lines))
+        self.assertTrue(any(line.endswith(" <assistant>") for line in stream_lines))
 
     def test_retraction_updates_queries(self):
         output, _ = self.run_script([
@@ -108,9 +110,16 @@ class InteractiveChatTests(unittest.TestCase):
     def test_plain_language_turns_are_retained_in_the_shared_stream(self):
         output, _ = self.run_script(["The cat sat on the mat.", ":stream", ":quit"])
 
-        stream = next(line for line in output if "<user>" in line)
-        self.assertIn("<user> The cat sat on the mat. </turn>", stream)
-        self.assertNotIn("<assistant> Yes. </turn>", stream)
+        stream_values = [
+            line[5:]
+            for line in output
+            if len(line) >= 5 and line[:4].isdigit() and line[4] == " "
+        ]
+        self.assertEqual(
+            ["<user>", "The", "cat", "sat", "on", "the", "mat.", "</turn>"],
+            stream_values,
+        )
+        self.assertNotIn("<assistant>", stream_values)
 
     def test_repl_resolves_a_pronoun_in_a_follow_up_turn(self):
         output, _ = self.run_script([
