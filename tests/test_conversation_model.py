@@ -232,7 +232,7 @@ class SymbolicConversationModelTests(unittest.TestCase):
             )
         )
 
-    def test_next_token_kernel_generates_and_executes_a_grounded_tool_call(self):
+    def test_next_token_kernel_generates_and_executes_arguments_sequentially(self):
         executed = []
         self.model.register_tool(
             "write_file",
@@ -258,23 +258,31 @@ class SymbolicConversationModelTests(unittest.TestCase):
 
         generated = self.model.generate_response()
 
+        expected_call = (
+            "<assistant>",
+            "<tool_call>",
+            "write_file",
+            "<tool_argument>",
+            "path",
+            '"notes with spaces.txt"',
+            "</tool_argument>",
+            "<tool_argument>",
+            "content",
+            '"hello world"',
+            "</tool_argument>",
+            "</tool_call>",
+            "</turn>",
+        )
         self.assertEqual("complete", generated.status)
         self.assertEqual("tool_call", generated.response_type)
         self.assertEqual("write_file", generated.tool_name)
-        self.assertEqual(
-            (
-                "<assistant>",
-                "<tool_call>",
-                "write_file",
-                generated.generated_tokens[3].value,
-                "</tool_call>",
-                "</turn>",
-            ),
-            self.model.stream.values()[-6:],
-        )
-        self.assertEqual(
-            {"content": "hello world", "path": "notes with spaces.txt"},
-            json.loads(generated.generated_tokens[3].value),
+        self.assertEqual(expected_call, self.model.stream.values()[-len(expected_call):])
+        self.assertEqual(expected_call, tuple(token.value for token in generated.generated_tokens))
+        self.assertEqual("path", generated.generated_tokens[4].value)
+        self.assertEqual("content", generated.generated_tokens[8].value)
+        self.assertNotIn(
+            '{"content":"hello world","path":"notes with spaces.txt"}',
+            self.model.stream.values(),
         )
 
         results = self.model.dispatch_tools()
@@ -289,6 +297,39 @@ class SymbolicConversationModelTests(unittest.TestCase):
             results[0].value,
         )
         self.assertEqual("<tool_result>", self.model.stream.values()[-4])
+
+    def test_argument_values_are_predicted_only_after_their_field_names(self):
+        self.model.register_tool(
+            "write_file",
+            lambda arguments: arguments,
+            required_fields=("path",),
+            allowed_fields=("path",),
+            effects=(Atom("entity_exists", ("file",)),),
+            requires_confirmation=False,
+        )
+        self.model.begin_tool_goal(
+            Atom("entity_exists", ("file",)),
+            {"path": "notes.txt"},
+        )
+
+        expected_prefix = (
+            "<assistant>",
+            "<tool_call>",
+            "write_file",
+            "<tool_argument>",
+            "path",
+        )
+        for expected in expected_prefix:
+            decision = self.model.advance()
+            self.assertEqual("ready", decision.status)
+            self.assertEqual(expected, decision.token.value)
+
+        before_value = self.model.stream.values()
+        prediction = self.model.predict_next_token()
+
+        self.assertEqual("ready", prediction.status)
+        self.assertEqual('"notes.txt"', prediction.token.value)
+        self.assertEqual(before_value, self.model.stream.values())
 
     def test_natural_language_goal_derives_required_tool_input_from_shared_facts(self):
         self.model.register_tool(

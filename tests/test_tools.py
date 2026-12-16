@@ -1,6 +1,6 @@
 import unittest
 
-from symbolic_sequence import TokenStream, ToolCallError, ToolRegistry
+from symbolic_sequence import Token, TokenStream, ToolCallError, ToolRegistry
 
 
 class ToolRegistryTests(unittest.TestCase):
@@ -29,6 +29,97 @@ class ToolRegistryTests(unittest.TestCase):
             stream.values()[-4:],
             ("<tool_result>", "add", "5", "</tool_result>"),
         )
+
+    def test_dispatches_sequentially_generated_arguments(self):
+        stream = TokenStream()
+        stream.append_turn_tokens(
+            "assistant",
+            (
+                Token("<tool_call>"),
+                Token("add"),
+                Token("<tool_argument>"),
+                Token("left"),
+                Token("2"),
+                Token("</tool_argument>"),
+                Token("<tool_argument>"),
+                Token("right"),
+                Token("3"),
+                Token("</tool_argument>"),
+                Token("</tool_call>"),
+            ),
+        )
+
+        results = self.registry.dispatch(stream)
+
+        self.assertEqual(1, len(results))
+        self.assertEqual(5, results[0].value)
+        self.assertEqual(
+            ("<tool_result>", "add", "5", "</tool_result>"),
+            stream.values()[-4:],
+        )
+
+    def test_incomplete_sequential_argument_call_is_not_executed(self):
+        stream = TokenStream()
+        stream.append_turn_tokens(
+            "assistant",
+            (
+                Token("<tool_call>"),
+                Token("add"),
+                Token("<tool_argument>"),
+                Token("left"),
+                Token("2"),
+                Token("</tool_argument>"),
+                Token("<tool_argument>"),
+                Token("right"),
+                Token("3"),
+            ),
+        )
+
+        self.assertEqual((), self.registry.dispatch(stream))
+
+    def test_malformed_sequential_argument_is_rejected(self):
+        stream = TokenStream()
+        stream.append_turn_tokens(
+            "assistant",
+            (
+                Token("<tool_call>"),
+                Token("add"),
+                Token("<tool_argument>"),
+                Token("left"),
+                Token("not-json"),
+                Token("</tool_argument>"),
+                Token("<tool_argument>"),
+                Token("right"),
+                Token("3"),
+                Token("</tool_argument>"),
+                Token("</tool_call>"),
+            ),
+        )
+
+        with self.assertRaises(ToolCallError):
+            self.registry.dispatch(stream)
+
+    def test_duplicate_sequential_argument_is_rejected(self):
+        stream = TokenStream()
+        stream.append_turn_tokens(
+            "assistant",
+            (
+                Token("<tool_call>"),
+                Token("add"),
+                Token("<tool_argument>"),
+                Token("left"),
+                Token("2"),
+                Token("</tool_argument>"),
+                Token("<tool_argument>"),
+                Token("left"),
+                Token("3"),
+                Token("</tool_argument>"),
+                Token("</tool_call>"),
+            ),
+        )
+
+        with self.assertRaises(ToolCallError):
+            self.registry.dispatch(stream)
 
     def test_tool_call_in_user_turn_is_not_executed(self):
         stream = TokenStream()
