@@ -311,8 +311,15 @@ def _csv_values(values):
     return "\n\n".join(str(value) for value in values)
 
 
+def render_raw_trace(trace):
+    """Flatten the ordered stream into one readable transcript."""
+    if trace is None:
+        return ""
+    return " ".join(str(item["token"]) for item in trace)
+
+
 def render_report(results):
-    """Render a spreadsheet-friendly CSV comparison with complete token traces."""
+    """Render a compact CSV comparison with one raw transcript per case."""
     output = io.StringIO(newline="")
     writer = csv.writer(output, lineterminator="\n")
     writer.writerow([
@@ -323,7 +330,7 @@ def render_report(results):
         "Expected output",
         "Actual output",
         "Status",
-        "Token trace",
+        "Raw transcript",
     ])
 
     for item in results:
@@ -339,7 +346,7 @@ def render_report(results):
             "— not approved —" if expected is None else _csv_values(expected),
             _csv_values(observation.get("responses")),
             item["status"].upper(),
-            json.dumps(observation.get("trace"), ensure_ascii=False, separators=(",", ":")),
+            render_raw_trace(observation.get("trace")),
         ])
 
     return output.getvalue()
