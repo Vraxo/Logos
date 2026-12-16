@@ -278,7 +278,7 @@ class ToolRegistry:
         name: str,
         values: list[str],
     ) -> dict[str, object]:
-        """Parse function-style key/value arguments with JSON scalar values."""
+        """Parse sequential key/value symbols while respecting JSON string and nesting."""
         if not values or values[-1] != ")":
             raise ToolCallError(f"Malformed argument list for tool {name}: missing ')'.")
         entries = values[:-1]
@@ -292,12 +292,46 @@ class ToolRegistry:
                 raise ToolCallError(
                     f"Malformed argument list for tool {name}: expected name = value."
                 )
+
             field_name = entries[index]
-            encoded_value = entries[index + 2]
             if not field_name:
                 raise ToolCallError(f"Invalid argument name for tool {name}.")
             if field_name in arguments:
                 raise ToolCallError(f"Duplicate argument for {name}: {field_name}")
+
+            value_start = index + 2
+            value_end = value_start
+            inside_string = False
+            escaped = False
+            nesting = 0
+
+            while value_end < len(entries):
+                token = entries[value_end]
+                if not inside_string and nesting == 0 and token == ",":
+                    break
+
+                for character in token:
+                    if inside_string:
+                        if escaped:
+                            escaped = False
+                        elif character == "\\":
+                            escaped = True
+                        elif character == '"':
+                            inside_string = False
+                    elif character == '"':
+                        inside_string = True
+                    elif character in "[{":
+                        nesting += 1
+                    elif character in "]}":
+                        nesting -= 1
+
+                value_end += 1
+
+            encoded_value = " ".join(entries[value_start:value_end])
+            if not encoded_value:
+                raise ToolCallError(
+                    f"Malformed argument list for tool {name}: missing value for {field_name}."
+                )
             try:
                 arguments[field_name] = json.loads(encoded_value)
             except (TypeError, json.JSONDecodeError) as error:
@@ -305,7 +339,7 @@ class ToolRegistry:
                     f"Invalid JSON value for {name}.{field_name}."
                 ) from error
 
-            index += 3
+            index = value_end
             if index == len(entries):
                 break
             if entries[index] != ",":

@@ -246,7 +246,7 @@ class SymbolicConversationModelTests(unittest.TestCase):
         )
         self.model.begin_tool_goal(
             Atom("entity_exists", ("file",)),
-            {"path": "notes with spaces.txt", "content": "hello world"},
+            {"path": "notes  with spaces.txt", "content": "hello world"},
             user_text="Create notes with spaces.txt.",
         )
         before = self.model.stream.values()
@@ -265,11 +265,14 @@ class SymbolicConversationModelTests(unittest.TestCase):
             "(",
             "path",
             "=",
-            '"notes with spaces.txt"',
+            '"notes',
+            r"\u0020with",
+            'spaces.txt"',
             ",",
             "content",
             "=",
-            '"hello world"',
+            '"hello',
+            'world"',
             ")",
             "</tool_call>",
             "</turn>",
@@ -280,7 +283,7 @@ class SymbolicConversationModelTests(unittest.TestCase):
         self.assertEqual(expected_call, self.model.stream.values()[-len(expected_call):])
         self.assertEqual(expected_call, tuple(token.value for token in generated.generated_tokens))
         self.assertEqual("path", generated.generated_tokens[4].value)
-        self.assertEqual("content", generated.generated_tokens[8].value)
+        self.assertEqual("content", generated.generated_tokens[10].value)
         self.assertNotIn(
             '{"content":"hello world","path":"notes with spaces.txt"}',
             self.model.stream.values(),
@@ -290,7 +293,7 @@ class SymbolicConversationModelTests(unittest.TestCase):
 
         self.assertEqual(1, len(results))
         self.assertEqual(
-            [{"path": "notes with spaces.txt", "content": "hello world"}],
+            [{"path": "notes  with spaces.txt", "content": "hello world"}],
             executed,
         )
         self.assertEqual(

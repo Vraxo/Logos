@@ -710,7 +710,15 @@ class SymbolicConversationModel:
             return ()
 
         parameters = self._ordered_tool_parameters(tool_name)
-        if index >= len(parameters):
+        if index == len(parameters):
+            return (
+                SequenceRewriteRule(
+                    "finish-tool-argument-sequence",
+                    expression,
+                    (),
+                ),
+            )
+        if index > len(parameters):
             return ()
 
         field_name, requirement = parameters[index]
@@ -779,6 +787,32 @@ class SymbolicConversationModel:
             ),
         )
 
+    @staticmethod
+    def _json_value_terminals(encoded: str) -> tuple[Terminal, ...]:
+        """Split compact JSON into symbols while preserving exact whitespace."""
+        normalized: list[str] = []
+        index = 0
+        while index < len(encoded):
+            character = encoded[index]
+            if character == " ":
+                end = index + 1
+                while end < len(encoded) and encoded[end] == " ":
+                    end += 1
+                normalized.append(" ")
+                normalized.extend(r"\u0020" for _ in range(end - index - 1))
+                index = end
+                continue
+            if character.isspace():
+                normalized.append(f"\\u{ord(character):04x}")
+            else:
+                normalized.append(character)
+            index += 1
+
+        return tuple(
+            Terminal(symbol)
+            for symbol in "".join(normalized).split(" ")
+        )
+
     def _tool_argument_value_rules_for(
         self,
         expression: Expression,
@@ -807,7 +841,7 @@ class SymbolicConversationModel:
             SequenceRewriteRule(
                 f"emit-argument-value-{field_name}",
                 expression,
-                (Terminal(encoded),),
+                self._json_value_terminals(encoded),
             ),
         )
 

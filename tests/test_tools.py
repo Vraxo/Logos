@@ -59,6 +59,37 @@ class ToolRegistryTests(unittest.TestCase):
             stream.values()[-4:],
         )
 
+    def test_dispatches_multi_token_json_string_with_delimiters(self):
+        registry = ToolRegistry()
+        registry.register(
+            "write",
+            lambda arguments: arguments["content"],
+            required_fields=("content",),
+            allowed_fields=("content",),
+        )
+        stream = TokenStream()
+        stream.append_turn_tokens(
+            "assistant",
+            (
+                Token("<tool_call>"),
+                Token("write"),
+                Token("("),
+                Token("content"),
+                Token("="),
+                Token('"Hello,'),
+                Token("(world)"),
+                Token("and"),
+                Token('goodbye"'),
+                Token(")"),
+                Token("</tool_call>"),
+            ),
+        )
+
+        results = registry.dispatch(stream)
+
+        self.assertEqual(1, len(results))
+        self.assertEqual("Hello, (world) and goodbye", results[0].value)
+
     def test_incomplete_sequential_argument_call_is_not_executed(self):
         stream = TokenStream()
         stream.append_turn_tokens(
