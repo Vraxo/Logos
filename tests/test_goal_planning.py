@@ -1,9 +1,8 @@
-import json
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from benchmark import run_case
+from benchmark import run_case, run_case_with_trace
 from chat import run_chat
 from symbolic_sequence import DialoguePlanner, SymbolicConversationModel, SymbolicLanguageContinuation
 from workspace_tools import register_workspace_tools
@@ -79,10 +78,52 @@ class GoalPlanningTests(unittest.TestCase):
         self.assertFalse(any("Operation selected:" in line for line in output))
         self.assertFalse(any("What path should I use?" in line for line in output))
 
-    def test_goal_benchmark_records_the_actual_user_facing_response(self):
-        result = run_case({"mode": "goal", "input": "Create a file."})
+    def test_goal_benchmark_records_the_complete_response_and_execution_trace(self):
+        case = {"mode": "goal", "input": "Create a file."}
+        result = run_case(case)
+        outputs, trace = run_case_with_trace(case)
 
         self.assertEqual(["Created new_file.txt."], result)
+        self.assertEqual(result, outputs)
+        self.assertEqual(
+            [
+                ("user", "input", "<user>"),
+                ("user", "input", "Create"),
+                ("user", "input", "a"),
+                ("user", "input", "file"),
+                ("user", "input", "."),
+                ("user", "input", "</turn>"),
+                ("model", "tool_call", "<assistant>"),
+                ("model", "tool_call", "<tool_call>"),
+                ("model", "tool_call", "create_file"),
+                ("model", "tool_call", '{"content":"","path":"new_file.txt"}'),
+                ("model", "tool_call", "</tool_call>"),
+                ("model", "tool_call", "</turn>"),
+                ("executor", "tool_result", "<tool_result>"),
+                ("executor", "tool_result", "create_file"),
+                ("executor", "tool_result", '{"status":"created","path":"new_file.txt"}'),
+                ("executor", "tool_result", "</tool_result>"),
+                ("model", "response", "<assistant>"),
+                ("model", "response", "Created"),
+                ("model", "response", "new_file.txt"),
+                ("model", "response", "."),
+                ("model", "response", "</turn>"),
+            ],
+            [(event["source"], event["phase"], event["token"]) for event in trace],
+        )
+        self.assertEqual(list(range(21)), [event["index"] for event in trace])
+
+    def test_repl_stream_command_exposes_generated_tool_call_and_result(self):
+        remaining = iter(["Create a file.", ":stream", ":quit"])
+        output = []
+
+        with TemporaryDirectory() as workspace:
+            run_chat(lambda _: next(remaining), output.append, workspace=workspace)
+
+        self.assertIn("0007 <tool_call>", output)
+        self.assertIn('0009 {"content":"","path":"new_file.txt"}', output)
+        self.assertIn("0012 <tool_result>", output)
+        self.assertIn("0016 <assistant>", output)
 
     def test_file_name_and_tool_call_are_generated_through_the_shared_kernel(self):
         with TemporaryDirectory() as workspace:

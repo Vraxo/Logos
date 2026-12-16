@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
-import base64
 import json
 from pathlib import Path
 from typing import Any
@@ -588,8 +587,7 @@ class SymbolicConversationModel:
             ensure_ascii=False,
             sort_keys=True,
             separators=(",", ":"),
-        ).encode("utf-8")
-        encoded_payload = "json64_" + base64.urlsafe_b64encode(payload).decode("ascii").rstrip("=")
+        )
         return (
             SequenceRewriteRule(
                 f"invoke-{tool_name}",
@@ -598,7 +596,7 @@ class SymbolicConversationModel:
                     Terminal("<assistant>"),
                     Terminal("<tool_call>"),
                     Terminal(tool_name),
-                    Terminal(encoded_payload),
+                    Terminal(payload),
                     Terminal("</tool_call>"),
                     Terminal("</turn>"),
                 ),
