@@ -174,7 +174,8 @@ class BenchmarkBaselineTests(unittest.TestCase):
         self.assertIn("continuation", {by_id[item]["mode"] for item in QUICK_CASE_IDS})
         self.assertIn("dialogue", {by_id[item]["mode"] for item in QUICK_CASE_IDS})
         self.assertIn("goal", {by_id[item]["mode"] for item in QUICK_CASE_IDS})
-        self.assertEqual("action-planning", by_id["ss-078"]["category"])\n        self.assertEqual("parameterized-file-creation", by_id["ss-079"]["category"])
+        self.assertEqual("action-planning", by_id["ss-078"]["category"])
+        self.assertEqual("parameterized-file-creation", by_id["ss-079"]["category"])
 
     def test_initial_suite_has_seventy_nine_unique_cases(self):
         path = Path(__file__).resolve().parents[1] / "benchmark" / "cases.json"
