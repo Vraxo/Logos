@@ -51,7 +51,7 @@ jobs:
           name: logos-benchmark-${{ github.run_id }}
           path: |
             benchmark/results/latest.json
-            benchmark/results/report.md
+            benchmark/results/report.csv
           if-no-files-found: error
 
   demonstrations:
