@@ -3179,11 +3179,13 @@
         "entity": {
           "slot": "object"
         },
-        "path": {
-          "slot": "path"
-        },
-        "content": {
-          "slot": "content"
+        "arguments": {
+          "path": {
+            "slot": "path"
+          },
+          "content": {
+            "slot": "content"
+          }
         }
       }
     }
