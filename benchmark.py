@@ -478,7 +478,7 @@ def evaluate(cases_path, baseline_path, output_dir, *, interactive_review, quick
         ],
     })
     report_path = output_dir / "report.csv"
-    report_path.write_text(render_report(results) + "\n", encoding="utf-8")
+    report_path.write_text(render_report(results), encoding="utf-8-sig")
     counts = _summary(results)
     print(
         f"Cases: {len(results)} · approved: {counts['approved']} · "
