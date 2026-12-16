@@ -39,7 +39,7 @@ The report starts with a count of approved, changed, new, and rejected cases. It
 
 - the exact input or turn sequence;
 - the current response;
-- the ordered token trace, with token index, producer (user, model, or executor), phase (input, tool_call, tool_result, or response), and token value;
+- the ordered token trace, with token index, producer (user, prompt, model, or executor), phase (input, tool_call, tool_result, or response), and token value;
 - the previously approved response and trace, when one exists.
 
 This keeps the overview scannable without hiding the details needed to understand a failure.

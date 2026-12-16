@@ -273,6 +273,7 @@ def render_trace(trace):
         token = html.escape(str(item["token"]))
         producer = {
             "user": "User",
+            "prompt": "Prompt",
             "model": "Logos",
             "executor": "Executor",
         }.get(item["source"], item["source"])
