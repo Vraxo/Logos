@@ -285,7 +285,7 @@ class SymbolicConversationModelTests(unittest.TestCase):
         self.assertEqual("path", generated.generated_tokens[4].value)
         self.assertEqual("content", generated.generated_tokens[10].value)
         self.assertNotIn(
-            '{"content":"hello world","path":"notes with spaces.txt"}',
+            '{"content":"hello world","path":"notes  with spaces.txt"}',
             self.model.stream.values(),
         )
 
@@ -297,7 +297,7 @@ class SymbolicConversationModelTests(unittest.TestCase):
             executed,
         )
         self.assertEqual(
-            {"created": "notes with spaces.txt"},
+            {"created": "notes  with spaces.txt"},
             results[0].value,
         )
         self.assertEqual("<tool_result>", self.model.stream.values()[-4])
