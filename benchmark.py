@@ -6,7 +6,6 @@ import argparse
 from concurrent.futures import ProcessPoolExecutor
 import html
 import json
-import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
@@ -22,8 +21,7 @@ DEFAULT_BASELINE = ROOT / "benchmark" / "baseline.json"
 DEFAULT_OUTPUT = ROOT / "benchmark" / "results"
 BASELINE_VERSION = 2
 
-# Representative smoke cases spanning continuation, dialogue, unsupported input,
-# world-state reasoning, and an actual tool call. The full suite still runs unchanged.
+# Minimal smoke cases cover continuation, multi-turn dialogue, and file creation.
 QUICK_CASE_IDS = ("ss-001", "ss-025", "ss-078")
 DEFAULT_WORKERS = 1
 
