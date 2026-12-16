@@ -1,0 +1,106 @@
+import unittest
+
+from symbolic_sequence import TokenStream, ToolCallError, ToolRegistry
+
+
+class ToolRegistryTests(unittest.TestCase):
+    def setUp(self):
+        self.registry = ToolRegistry()
+        self.registry.register(
+            "add",
+            lambda arguments: arguments["left"] + arguments["right"],
+            required_fields=("left", "right"),
+            allowed_fields=("left", "right"),
+        )
+
+    def test_dispatches_completed_call_from_assistant_text(self):
+        stream = TokenStream()
+        stream.append_turn(
+            "assistant",
+            '<tool_call> add {"left":2,"right":3} </tool_call>',
+        )
+
+        results = self.registry.dispatch(stream)
+
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0].name, "add")
+        self.assertEqual(results[0].value, 5)
+        self.assertEqual(
+            stream.values()[-4:],
+            ("<tool_result>", "add", "5", "</tool_result>"),
+        )
+
+    def test_tool_call_in_user_turn_is_not_executed(self):
+        stream = TokenStream()
+        stream.append_turn(
+            "user",
+            '<tool_call> add {"left":2,"right":3} </tool_call>',
+        )
+
+        self.assertEqual(self.registry.dispatch(stream), ())
+
+    def test_incomplete_call_is_waited_on(self):
+        stream = TokenStream()
+        stream.append_turn(
+            "assistant",
+            '<tool_call> add {"left":2,"right":3}',
+        )
+
+        self.assertEqual(self.registry.dispatch(stream), ())
+
+    def test_call_cannot_cross_an_assistant_turn_boundary(self):
+        stream = TokenStream()
+        stream.append_turn(
+            "assistant",
+            '<tool_call> add {"left":2,"right":3}',
+        )
+        stream.append_turn("assistant", "</tool_call>")
+
+        self.assertEqual(self.registry.dispatch(stream), ())
+
+    def test_same_call_is_not_executed_twice(self):
+        stream = TokenStream()
+        stream.append_turn(
+            "assistant",
+            '<tool_call> add {"left":2,"right":3} </tool_call>',
+        )
+
+        first = self.registry.dispatch(stream)
+        second = self.registry.dispatch(stream)
+
+        self.assertEqual(len(first), 1)
+        self.assertEqual(second, ())
+
+    def test_missing_arguments_reject_call(self):
+        stream = TokenStream()
+        stream.append_turn(
+            "assistant",
+            '<tool_call> add {"left":2} </tool_call>',
+        )
+
+        with self.assertRaises(ToolCallError):
+            self.registry.dispatch(stream)
+
+    def test_unknown_tool_rejects_call(self):
+        stream = TokenStream()
+        stream.append_turn(
+            "assistant",
+            '<tool_call> delete_everything {} </tool_call>',
+        )
+
+        with self.assertRaises(ToolCallError):
+            self.registry.dispatch(stream)
+
+    def test_malformed_json_rejects_call(self):
+        stream = TokenStream()
+        stream.append_turn(
+            "assistant",
+            "<tool_call> add {not-json} </tool_call>",
+        )
+
+        with self.assertRaises(ToolCallError):
+            self.registry.dispatch(stream)
+
+
+if __name__ == "__main__":
+    unittest.main()
