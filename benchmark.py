@@ -155,33 +155,41 @@ def _legacy_stream_trace(stream):
         return None
 
     trace = []
-    source = "user"
-    phase = "input"
-    saw_tool_result = False
-    in_tool_call = False
-    for index, token in enumerate(stream):
+    index = 0
+    while index < len(stream):
+        token = stream[index]
         if token == "<user>":
+            end = next(
+                (position for position in range(index, len(stream)) if stream[position] == "</turn>"),
+                len(stream) - 1,
+            )
             source, phase = "user", "input"
         elif token == "<assistant>":
+            end = next(
+                (position for position in range(index, len(stream)) if stream[position] == "</turn>"),
+                len(stream) - 1,
+            )
+            turn = stream[index:end + 1]
             source = "model"
-            phase = "response" if saw_tool_result else "generation"
-        elif token == "<tool_call>":
-            source, phase, in_tool_call = "model", "tool_call", True
-        elif token == "</tool_call>":
-            source, phase, in_tool_call = "model", "tool_call", False
+            phase = "tool_call" if "<tool_call>" in turn else "response"
         elif token == "<tool_result>":
-            source, phase, saw_tool_result = "executor", "tool_result", True
-        elif in_tool_call:
-            source, phase = "model", "tool_call"
-        elif saw_tool_result and source == "executor":
+            end = next(
+                (position for position in range(index, len(stream)) if stream[position] == "</tool_result>"),
+                len(stream) - 1,
+            )
             source, phase = "executor", "tool_result"
+        else:
+            end = index
+            source, phase = "unknown", "control"
 
-        trace.append({
-            "index": index,
-            "source": source,
-            "phase": phase,
-            "token": token,
-        })
+        for position in range(index, end + 1):
+            trace.append({
+                "index": position,
+                "source": source,
+                "phase": phase,
+                "token": stream[position],
+            })
+        index = end + 1
     return trace
 
 

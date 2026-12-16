@@ -101,6 +101,11 @@ class BenchmarkBaselineTests(unittest.TestCase):
         self.assertEqual("user", record["observed"]["trace"][0]["source"])
         self.assertEqual("executor", record["observed"]["trace"][12]["source"])
         self.assertEqual("model", record["observed"]["trace"][-1]["source"])
+        self.assertEqual("tool_call", record["observed"]["trace"][6]["phase"])
+        self.assertNotIn(
+            "generation",
+            {event["phase"] for event in record["observed"]["trace"]},
+        )
 
     def test_report_contains_expandable_case_details_and_token_trace(self):
         observation = make_observation(

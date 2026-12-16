@@ -48,7 +48,7 @@
           {
             "index": 6,
             "source": "model",
-            "phase": "generation",
+            "phase": "tool_call",
             "token": "<assistant>"
           },
           {
@@ -72,13 +72,13 @@
           {
             "index": 10,
             "source": "model",
-            "phase": "generation",
+            "phase": "tool_call",
             "token": "</tool_call>"
           },
           {
             "index": 11,
             "source": "model",
-            "phase": "generation",
+            "phase": "tool_call",
             "token": "</turn>"
           },
           {
