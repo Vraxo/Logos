@@ -315,7 +315,23 @@ def render_raw_trace(trace):
     """Flatten the ordered stream into one readable transcript."""
     if trace is None:
         return ""
-    return " ".join(str(item["token"]) for item in trace)
+
+    transcript = ""
+    previous = ""
+    for item in trace:
+        token = str(item["token"])
+        if not transcript:
+            transcript = token
+        elif token in ".,!?;:)]}":
+            transcript += token
+        elif previous in "([{":
+            transcript += token
+        elif token in "([{":
+            transcript += token
+        else:
+            transcript += " " + token
+        previous = token
+    return transcript
 
 
 def render_report(results):
@@ -478,8 +494,14 @@ def evaluate(cases_path, baseline_path, output_dir, *, interactive_review, quick
                 "mode": item["case"]["mode"],
                 "status": item["status"],
                 "inputs": _case_input(item["case"]),
-                "observation": item["observation"],
-                "previously_approved": item["previous"],
+                "observation": {
+                    "responses": item["observation"].get("responses"),
+                    "transcript": render_raw_trace(item["observation"].get("trace")),
+                },
+                "previously_approved": None if item["previous"] is None else {
+                    "responses": item["previous"].get("responses"),
+                    "transcript": render_raw_trace(item["previous"].get("trace")),
+                },
             }
             for item in results
         ],
