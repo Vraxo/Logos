@@ -123,7 +123,7 @@ class BenchmarkBaselineTests(unittest.TestCase):
             "status": "new",
         }])
 
-        self.assertIn("<details open>", report)
+        self.assertIn("<details>", report)
         self.assertIn("Generated and executed token trace", report)
         self.assertIn("executor", report)
         self.assertIn("&lt;tool_call&gt;", report)

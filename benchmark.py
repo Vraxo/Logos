@@ -168,7 +168,7 @@ def _legacy_stream_trace(stream):
         elif token == "<tool_call>":
             source, phase, in_tool_call = "model", "tool_call", True
         elif token == "</tool_call>":
-            source, phase, in_tool_call = "model", "generation", False
+            source, phase, in_tool_call = "model", "tool_call", False
         elif token == "<tool_result>":
             source, phase, saw_tool_result = "executor", "tool_result", True
         elif in_tool_call:
@@ -263,8 +263,13 @@ def render_trace(trace):
     ]
     for item in trace:
         token = html.escape(str(item["token"]))
+        producer = {
+            "user": "User",
+            "model": "Logos",
+            "executor": "Executor",
+        }.get(item["source"], item["source"])
         lines.append(
-            f"| {item['index']:04d} | {item['source']} | {item['phase']} | "
+            f"| {item['index']:04d} | {producer} | {item['phase']} | "
             f"<code>{token}</code> |"
         )
     return "\n".join(lines)
@@ -300,20 +305,16 @@ def render_report(results):
         "",
         "## Case index",
         "",
-        "| Status | Case | Capability | Input | Response |",
-        "|---|---|---|---|---|",
-    ]
+        ]
 
     for item in results:
         case = item["case"]
-        input_text = " → ".join(_case_input(case))
-        response_text = " → ".join(item["observation"]["responses"])
-        case_id = html.escape(case["id"])
-        category = html.escape(case["category"])
+        input_text = " / ".join(_case_input(case))
+        response_text = " / ".join(item["observation"]["responses"])
         lines.append(
-            f"| **{item['status'].upper()}** | <code>{case_id}</code> | "
-            f"<code>{category}</code> | {html.escape(input_text)} | "
-            f"{html.escape(response_text)} |"
+            f"- **{item['status'].upper()}** · <code>{html.escape(case['id'])}</code> · "
+            f"{html.escape(case['category'])} — "
+            f"{html.escape(input_text)} → {html.escape(response_text)}"
         )
 
     lines.extend(["", "## Case details", ""])
@@ -328,9 +329,8 @@ def render_report(results):
             f"{html.escape(case['category'])} — "
             f"{html.escape(' / '.join(inputs))}"
         )
-        is_open = " open" if item["status"] in {"new", "changed"} else ""
         lines.extend([
-            f"<details{is_open}>",
+            "<details>",
             f"<summary>{summary}</summary>",
             "",
             "### Input",
