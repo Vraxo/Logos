@@ -3193,7 +3193,8 @@
       "stop_before": [
         "containing"
       ],
-      "field": "value"
+      "field": "value",
+      "separator": ""
     },
     "QuotedValue": {
       "stop_before": [
