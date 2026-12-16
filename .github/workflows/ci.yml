@@ -11,14 +11,30 @@ permissions:
 
 jobs:
   test:
+    name: Unit tests (shard ${{ matrix.shard }})
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Run test suite
-        run: python -m unittest discover -s tests -v
+      - name: Run test shard
+        run: python run_tests.py --shard "${{ matrix.shard }}" --shards 8
+
+  benchmark:
+    name: User-facing capability benchmark
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - name: Run user-facing capability benchmark
         run: python benchmark.py
       - name: Upload capability benchmark report
@@ -29,6 +45,16 @@ jobs:
             benchmark/results/latest.json
             benchmark/results/report.md
           if-no-files-found: error
+
+  demonstrations:
+    name: Demonstrations
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - name: Run sequence-kernel demonstration
         run: python demo.py
       - name: Run pointing-based active learning dialogue
