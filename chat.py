@@ -35,7 +35,19 @@ def _write_response(
 
 def _inspectable_facts(engine) -> tuple:
     """Keep static language definitions out of conversational fact inspection."""
-    internal = {"grammar_production", "lexical_entry", "verb_frame", "language_start_symbol"}
+    internal = {
+        "grammar_production",
+        "lexical_entry",
+        "verb_frame",
+        "language_start_symbol",
+        "tool_available",
+        "tool_effect",
+        "tool_parameter",
+        "tool_parameter_default",
+        "tool_parameter_fallback",
+        "tool_parameter_source",
+        "tool_requires_confirmation",
+    }
     return tuple(fact for fact in engine.facts() if fact.predicate not in internal)
 
 

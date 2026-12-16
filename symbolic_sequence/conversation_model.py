@@ -627,7 +627,6 @@ class SymbolicConversationModel:
             or not isinstance(result.get("path"), str)
         ):
             return ()
-        path_tokens = tuple(Terminal(token.value) for token in tokenize_text(result["path"]))
         return (
             SequenceRewriteRule(
                 "report-created-resource",
@@ -635,7 +634,7 @@ class SymbolicConversationModel:
                 (
                     Terminal("<assistant>"),
                     Terminal("Created"),
-                    *path_tokens,
+                    Terminal(result["path"]),
                     Terminal("."),
                     Terminal("</turn>"),
                 ),
