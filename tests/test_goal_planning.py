@@ -72,15 +72,10 @@ class GoalPlanningTests(unittest.TestCase):
         self.assertFalse(any("create_file" in line for line in output))
         self.assertNotIn("File created.", output)
 
-    def test_goal_benchmark_records_the_structured_goal(self):
+    def test_goal_benchmark_records_the_actual_user_facing_response(self):
         result = run_case({"mode": "goal", "input": "Create a file."})
 
-        self.assertEqual(1, len(result))
-        action = json.loads(result[0])
-        self.assertEqual("needs_input", action["status"])
-        self.assertEqual("create_file", action["tool"])
-        self.assertEqual(["path"], action["missing_arguments"])
-        self.assertEqual({"content": ""}, action["arguments"])
+        self.assertEqual(["I don't know."], result)
 
 
 if __name__ == "__main__":

@@ -29,11 +29,11 @@ The current suite contains 78 cases across:
 
 Some cases deliberately exceed current language coverage. Their purpose is to expose the actual boundary, not to imply that the system should already pass them. The case list is curated and should grow only when a new case represents a distinct capability, a meaningful composition, or a newly discovered failure mode. Avoid near-duplicate prompt inflation.
 
-Each dialogue case starts with a fresh dialogue context. Turns inside that case share context. Continuation cases use the explicit continuation API, corresponding to `:continue` in the REPL. Goal cases parse a request, match its desired effect against the declarative tool catalog, and record the selected operation and its argument state. Planning does not execute external actions. Required tool inputs must be grounded from the goal or supplied by the user; they are never invented.
+Each dialogue case starts with a fresh dialogue context. Turns inside that case share context. Continuation cases use the explicit continuation API, corresponding to `:continue` in the REPL. Goal cases run the same `SymbolicConversationModel` user-facing response path as the REPL. Internal goal/tool-planning diagnostics are tested separately and are not substituted for what the user actually sees.
 
 ## Human-reviewed regression baseline
 
-The baseline lives in `benchmark/baseline.json`. It stores only explicit human decisions:
+The baseline lives in `benchmark/baseline.json`. Each case stores its latest observed response separately from explicit human decisions. Observations are refreshed on every benchmark run; they are not approvals. The decision fields are:
 
 - **Approved:** the exact response sequence is acceptable.
 - **Rejected:** the exact response sequence is unacceptable.
@@ -70,7 +70,7 @@ The runner writes:
 
 - `benchmark/results/latest.json`: machine-readable outputs and statuses;
 - `benchmark/results/report.md`: a readable comparison table;
-- `benchmark/baseline.json`: updated only by explicit approval or rejection during `--review`.
+- `benchmark/baseline.json`: latest observed response for each case, plus separately preserved human approvals and rejections.
 
 The generated results directory is local output and should not be committed. The curated cases and reviewed baseline are version-controlled.
 

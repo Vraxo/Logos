@@ -12,8 +12,13 @@ import json
 from pathlib import Path
 from typing import Any
 
-from chat import _format_continuation, _render_dialogue_plan
-from symbolic_sequence import ActionPlanner, DialoguePlanner, SymbolicLanguageContinuation
+from chat import _format_continuation, _render_dialogue_plan, _format_generation
+from symbolic_sequence import (
+    ActionPlanner,
+    DialoguePlanner,
+    SymbolicConversationModel,
+    SymbolicLanguageContinuation,
+)
 
 
 ROOT = Path(__file__).resolve().parent
@@ -31,11 +36,9 @@ def run_case(case: dict[str, Any]) -> list[str]:
         return [_format_continuation(result)]
 
     if case["mode"] == "goal":
-        plan = DialoguePlanner(language).plan(case["input"])
-        if plan.goal is None:
-            return [f"{plan.response_type}: no goal"]
-        action = ActionPlanner.load_default().plan(plan.goal)
-        return [json.dumps(action.to_dict(), ensure_ascii=False, sort_keys=True)]
+        result = SymbolicConversationModel().respond_to(case["input"])
+        response = _format_generation(result)
+        return [response] if response else ["(no response)"]
 
     if case["mode"] != "dialogue":
         raise ValueError(f"Unsupported benchmark mode: {case['mode']}")
@@ -196,17 +199,20 @@ def evaluate(
     results = []
     for case in cases_document["cases"]:
         outputs = run_case(case)
-        record = baseline["cases"].get(case["id"])
+        record = baseline["cases"].setdefault(
+            case["id"],
+            {"approved_responses": None, "rejected_responses": []},
+        )
+        record["observed_responses"] = outputs
         results.append({
             "case": case,
             "outputs": outputs,
-            "previous": None if record is None else record.get("approved_responses"),
+            "previous": record.get("approved_responses"),
             "status": classify(outputs, record),
         })
 
     if interactive_review:
         review(results, baseline)
-        save_json(baseline_path, baseline)
         for item in results:
             item["status"] = classify(
                 item["outputs"],
@@ -215,6 +221,7 @@ def evaluate(
             record = baseline["cases"].get(item["case"]["id"])
             item["previous"] = None if record is None else record.get("approved_responses")
 
+    save_json(baseline_path, baseline)
     output_dir.mkdir(parents=True, exist_ok=True)
     save_json(output_dir / "latest.json", {
         "version": 1,

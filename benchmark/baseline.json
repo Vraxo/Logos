@@ -1,4 +1,12 @@
 {
   "version": 1,
-  "cases": {}
+  "cases": {
+    "ss-078": {
+      "approved_responses": null,
+      "rejected_responses": [],
+      "observed_responses": [
+        "I don't know."
+      ]
+    }
+  }
 }
