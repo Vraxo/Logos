@@ -272,8 +272,10 @@ class SymbolicConversationModelTests(unittest.TestCase):
             ),
             self.model.stream.values()[-6:],
         )
-        self.assertTrue(generated.generated_tokens[3].value.startswith("json64_"))
-        self.assertFalse(any(character.isspace() for character in generated.generated_tokens[3].value))
+        self.assertEqual(
+            {"content": "hello world", "path": "notes with spaces.txt"},
+            json.loads(generated.generated_tokens[3].value),
+        )
 
         results = self.model.dispatch_tools()
 
