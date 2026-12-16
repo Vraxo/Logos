@@ -17,7 +17,7 @@ class ActionPlannerTests(unittest.TestCase):
         self.assertEqual("create_file", plan.tool_name)
         self.assertEqual({"content": ""}, plan.arguments)
         self.assertEqual(("path",), plan.missing_arguments)
-        self.assertTrue(plan.requires_confirmation)
+        self.assertFalse(plan.requires_confirmation)
 
     def test_grounded_goal_argument_is_mapped_without_tool_specific_logic(self):
         goal = {
@@ -28,10 +28,11 @@ class ActionPlannerTests(unittest.TestCase):
 
         plan = self.planner.plan(goal)
 
-        self.assertEqual("awaiting_confirmation", plan.status)
+        self.assertEqual("ready", plan.status)
         self.assertEqual("create_file", plan.tool_name)
         self.assertEqual({"path": "hello.txt", "content": ""}, plan.arguments)
         self.assertEqual((), plan.missing_arguments)
+        self.assertFalse(plan.requires_confirmation)
 
     def test_command_goal_selects_run_command_instead_of_file_creation(self):
         goal = {

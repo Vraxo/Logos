@@ -35,7 +35,7 @@
         ],
         "additionalProperties": false
       },
-      "requires_confirmation": true
+      "requires_confirmation": false
     },
     {
       "name": "run_command",
