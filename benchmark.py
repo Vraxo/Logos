@@ -314,7 +314,7 @@ def _csv_values(values):
 def render_report(results):
     """Render a spreadsheet-friendly CSV comparison with complete token traces."""
     output = io.StringIO(newline="")
-    writer = csv.writer(output, lineterminator="\\n")
+    writer = csv.writer(output, lineterminator="\n")
     writer.writerow([
         "Case",
         "Category",
