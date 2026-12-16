@@ -125,7 +125,7 @@ class BenchmarkBaselineTests(unittest.TestCase):
 
         self.assertIn("<details>", report)
         self.assertIn("Generated and executed token trace", report)
-        self.assertIn("executor", report)
+        self.assertIn("Executor", report)
         self.assertIn("&lt;tool_call&gt;", report)
         self.assertIn("Created new_file.txt.", report)
 
