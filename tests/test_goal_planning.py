@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from benchmark import run_case
+from benchmark import run_case, run_case_with_trace
 from chat import run_chat
 from symbolic_sequence import DialoguePlanner, SymbolicConversationModel, SymbolicLanguageContinuation
 from workspace_tools import register_workspace_tools
@@ -79,10 +79,38 @@ class GoalPlanningTests(unittest.TestCase):
         self.assertFalse(any("Operation selected:" in line for line in output))
         self.assertFalse(any("What path should I use?" in line for line in output))
 
-    def test_goal_benchmark_records_the_actual_user_facing_response(self):
-        result = run_case({"mode": "goal", "input": "Create a file."})
+    def test_goal_benchmark_records_the_actual_user_facing_response_and_stream(self):
+        case = {"mode": "goal", "input": "Create a file."}
+        result = run_case(case)
+        outputs, stream = run_case_with_trace(case)
 
         self.assertEqual(["Created new_file.txt."], result)
+        self.assertEqual(result, outputs)
+        self.assertEqual(
+            [
+                "<user>", "Create", "a", "file", ".", "</turn>",
+                "<assistant>", "<tool_call>", "create_file",
+                '{"content":"","path":"new_file.txt"}',
+                "</tool_call>", "</turn>",
+                "<tool_result>", "create_file",
+                '{"status":"created","path":"new_file.txt"}',
+                "</tool_result>",
+                "<assistant>", "Created", "new_file.txt", ".", "</turn>",
+            ],
+            stream,
+        )
+
+    def test_repl_stream_command_exposes_generated_tool_call_and_result(self):
+        remaining = iter(["Create a file.", ":stream", ":quit"])
+        output = []
+
+        with TemporaryDirectory() as workspace:
+            run_chat(lambda _: next(remaining), output.append, workspace=workspace)
+
+        self.assertIn("0007 <tool_call>", output)
+        self.assertIn('0009 {"content":"","path":"new_file.txt"}', output)
+        self.assertIn("0012 <tool_result>", output)
+        self.assertIn("0016 <assistant>", output)
 
     def test_file_name_and_tool_call_are_generated_through_the_shared_kernel(self):
         with TemporaryDirectory() as workspace:

@@ -17,6 +17,54 @@
         [
           "Created new_file.txt."
         ]
+      ],
+      "observed_stream": [
+        "<user>",
+        "Create",
+        "a",
+        "file",
+        ".",
+        "</turn>",
+        "<assistant>",
+        "<tool_call>",
+        "create_file",
+        "{\"content\":\"\",\"path\":\"new_file.txt\"}",
+        "</tool_call>",
+        "</turn>",
+        "<tool_result>",
+        "create_file",
+        "{\"status\":\"created\",\"path\":\"new_file.txt\"}",
+        "</tool_result>",
+        "<assistant>",
+        "Created",
+        "new_file.txt",
+        ".",
+        "</turn>"
+      ],
+      "observed_stream_history": [
+        [
+          "<user>",
+          "Create",
+          "a",
+          "file",
+          ".",
+          "</turn>",
+          "<assistant>",
+          "<tool_call>",
+          "create_file",
+          "{\"content\":\"\",\"path\":\"new_file.txt\"}",
+          "</tool_call>",
+          "</turn>",
+          "<tool_result>",
+          "create_file",
+          "{\"status\":\"created\",\"path\":\"new_file.txt\"}",
+          "</tool_result>",
+          "<assistant>",
+          "Created",
+          "new_file.txt",
+          ".",
+          "</turn>"
+        ]
       ]
     }
   }

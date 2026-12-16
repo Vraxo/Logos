@@ -29,13 +29,15 @@ DEFAULT_BASELINE = ROOT / "benchmark" / "baseline.json"
 DEFAULT_OUTPUT = ROOT / "benchmark" / "results"
 
 
-def run_case(case: dict[str, Any]) -> list[str]:
-    """Run one case through the same language and dialogue components as chat.py."""
+def run_case_with_trace(
+    case: dict[str, Any],
+) -> tuple[list[str], list[str] | None]:
+    """Run one benchmark case and return its actual conversation stream when available."""
     language = SymbolicLanguageContinuation()
 
     if case["mode"] == "continuation":
         result = language.generate_text(case["prefix"])
-        return [_format_continuation(result)]
+        return [_format_continuation(result)], None
 
     if case["mode"] == "goal":
         with TemporaryDirectory() as workspace:
@@ -46,7 +48,10 @@ def run_case(case: dict[str, Any]) -> list[str]:
                 model.dispatch_tools()
                 result = model.respond_to_tool_results()
             response = _format_generation(result)
-            return [response] if response else ["(no response)"]
+            return (
+                [response] if response else ["(no response)"],
+                list(model.stream.values()),
+            )
 
     if case["mode"] != "dialogue":
         raise ValueError(f"Unsupported benchmark mode: {case['mode']}")
@@ -57,7 +62,12 @@ def run_case(case: dict[str, Any]) -> list[str]:
     for turn in case["turns"]:
         plan = dialogue.plan(turn)
         responses.append(_render_dialogue_plan(plan, language, action_planner))
-    return responses
+    return responses, None
+
+
+def run_case(case: dict[str, Any]) -> list[str]:
+    """Return only the user-facing output for compatibility with existing callers."""
+    return run_case_with_trace(case)[0]
 
 
 def record_observation(record: dict[str, Any], outputs: list[str]) -> None:
@@ -217,15 +227,24 @@ def evaluate(
 
     results = []
     for case in cases_document["cases"]:
-        outputs = run_case(case)
+        outputs, stream = run_case_with_trace(case)
         record = baseline["cases"].setdefault(
             case["id"],
             {"approved_responses": None, "rejected_responses": []},
         )
         record_observation(record, outputs)
+        if stream is not None:
+            stream_history = record.setdefault("observed_stream_history", [])
+            previous_stream = record.get("observed_stream")
+            if previous_stream is not None and previous_stream not in stream_history:
+                stream_history.append(previous_stream)
+            if stream not in stream_history:
+                stream_history.append(stream)
+            record["observed_stream"] = stream
         results.append({
             "case": case,
             "outputs": outputs,
+            "stream": stream,
             "previous": record.get("approved_responses"),
             "status": classify(outputs, record),
         })
@@ -257,6 +276,7 @@ def evaluate(
                     else [item["case"].get("input")]
                 ),
                 "responses": item["outputs"],
+                "stream": item.get("stream"),
                 "previously_approved": item["previous"],
             }
             for item in results

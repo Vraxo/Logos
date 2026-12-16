@@ -141,7 +141,12 @@ def run_chat(
             continue
 
         if command == ":stream":
-            output_line(" ".join(model.stream.values()) or "(empty stream)")
+            values = model.stream.values()
+            if not values:
+                output_line("(empty stream)")
+            else:
+                for index, value in enumerate(values):
+                    output_line(f"{index:04d} {value}")
             continue
 
         if command == ":reset":
