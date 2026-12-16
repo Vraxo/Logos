@@ -305,7 +305,7 @@ def _table_cell(values):
     cells = []
     for index, value in enumerate(values, start=1):
         escaped = html.escape(str(value)).replace("|", "&#124;")
-        escaped = escaped.replace("\\r\\n", "\\n").replace("\\n", "<br>")
+        escaped = escaped.replace("\r\n", "\n").replace("\n", "<br>")
         if len(values) > 1:
             escaped = f"{index}. {escaped}"
         cells.append(escaped)
