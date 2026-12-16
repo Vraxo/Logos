@@ -357,7 +357,7 @@ def render_report(results):
         "response is identical.",
         "",
     ])
-    return "\\n".join(lines)
+    return "\n".join(lines)
 
 
 def _print_observation(label, observation):
