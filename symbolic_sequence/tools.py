@@ -295,7 +295,7 @@ class ToolRegistry:
 
             field_name = values[index + 1]
             encoded_value = values[index + 2]
-            if not field_name or any(character.isspace() for character in field_name):
+            if not field_name:
                 raise ToolCallError(f"Invalid argument name for tool {name}.")
             if field_name in arguments:
                 raise ToolCallError(f"Duplicate argument for {name}: {field_name}")
