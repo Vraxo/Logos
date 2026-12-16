@@ -24,7 +24,7 @@ DEFAULT_OUTPUT = ROOT / "benchmark" / "results"
 BASELINE_VERSION = 2
 
 # Minimal smoke cases cover continuation, multi-turn dialogue, and file creation.
-QUICK_CASE_IDS = ("ss-001", "ss-025", "ss-078", "ss-079")
+QUICK_CASE_IDS = ("ss-001", "ss-025", "ss-078", "ss-079", "ss-080")
 DEFAULT_WORKERS = 1
 
 

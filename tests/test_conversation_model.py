@@ -147,6 +147,7 @@ class SymbolicConversationModelTests(unittest.TestCase):
         requests = (
             ('Create a file named notes.txt containing "Hello, world!".', "notes.txt", "Hello, world!"),
             ('Create a file named reports/2026/summary.md containing "Line one, line two!".', "reports/2026/summary.md", "Line one, line two!"),
+            ('Create a file named archive/Release-Notes_v2.md containing "MiXeD case: Keep 100% & punctuation!".', "archive/Release-Notes_v2.md", "MiXeD case: Keep 100% & punctuation!"),
         )
 
         for request, expected_path, expected_content in requests:
