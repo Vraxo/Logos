@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import csv
+import io
 from concurrent.futures import ProcessPoolExecutor
 import html
 import json
@@ -302,57 +304,45 @@ def _summary(results):
     }
 
 
-def _table_cell(values):
-    """Format one or more user-visible values for a compact Markdown table."""
+def _csv_values(values):
+    """Keep multiple turns or responses readable inside one quoted CSV cell."""
     if values is None:
-        return "—"
-
-    cells = []
-    for index, value in enumerate(values, start=1):
-        escaped = html.escape(str(value)).replace("|", "&#124;")
-        escaped = escaped.replace("\r\n", "\n").replace("\n", "<br>")
-        if len(values) > 1:
-            escaped = f"{index}. {escaped}"
-        cells.append(escaped)
-    return "<br>".join(cells)
+        return ""
+    return "\n\n".join(str(value) for value in values)
 
 
 def render_report(results):
-    """Render the benchmark as one input/expected/actual comparison table."""
-    counts = _summary(results)
-    lines = [
-        "# Logos capability benchmark",
-        "",
-        f"**{len(results)} cases** · "
-        f"**{counts['approved']} approved** · "
-        f"**{counts['changed']} changed** · "
-        f"**{counts['new']} new** · "
-        f"**{counts['rejected']} rejected**",
-        "",
-        "| Case | Input | Expected output | Actual output | Status |",
-        "|---|---|---|---|---|",
-    ]
+    """Render a spreadsheet-friendly CSV comparison with complete token traces."""
+    output = io.StringIO(newline="")
+    writer = csv.writer(output, lineterminator="\\n")
+    writer.writerow([
+        "Case",
+        "Category",
+        "Mode",
+        "Input",
+        "Expected output",
+        "Actual output",
+        "Status",
+        "Token trace",
+    ])
 
     for item in results:
         case = item["case"]
-        expected = None if item.get("previous") is None else item["previous"].get("responses")
-        actual = item["observation"].get("responses")
-        lines.append(
-            f"| {html.escape(case['id'])} "
-            f"| {_table_cell(_case_input(case))} "
-            f"| {_table_cell(expected) if expected is not None else '— not approved —'} "
-            f"| {_table_cell(actual)} "
-            f"| **{item['status'].upper()}** |"
-        )
+        previous = item.get("previous")
+        expected = None if previous is None else previous.get("responses")
+        observation = item["observation"]
+        writer.writerow([
+            case["id"],
+            case["category"],
+            case["mode"],
+            _csv_values(_case_input(case)),
+            "— not approved —" if expected is None else _csv_values(expected),
+            _csv_values(observation.get("responses")),
+            item["status"].upper(),
+            json.dumps(observation.get("trace"), ensure_ascii=False, separators=(",", ":")),
+        ])
 
-    lines.extend([
-        "",
-        "Expected output means the last human-approved response. Status also checks the "
-        "underlying token trace, so a case can be marked **CHANGED** even when its visible "
-        "response is identical.",
-        "",
-    ])
-    return "\n".join(lines)
+    return output.getvalue()
 
 
 def _print_observation(label, observation):
@@ -487,7 +477,7 @@ def evaluate(cases_path, baseline_path, output_dir, *, interactive_review, quick
             for item in results
         ],
     })
-    report_path = output_dir / "report.md"
+    report_path = output_dir / "report.csv"
     report_path.write_text(render_report(results) + "\n", encoding="utf-8")
     counts = _summary(results)
     print(
@@ -495,7 +485,7 @@ def evaluate(cases_path, baseline_path, output_dir, *, interactive_review, quick
         f"changed: {counts['changed']} · new: {counts['new']} · "
         f"rejected: {counts['rejected']}"
     )
-    print(f"Detailed report: {report_path}")
+    print(f"CSV comparison report: {report_path}")
     print(f"Machine-readable results: {output_dir / 'latest.json'}")
     return results
 
