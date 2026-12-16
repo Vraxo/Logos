@@ -143,6 +143,44 @@ class SymbolicConversationModelTests(unittest.TestCase):
         self.assertEqual("Created new_file.txt.", response.text)
         self.assertIn("<tool_result>", self.model.stream.values())
 
+    def test_named_file_request_captures_path_and_quoted_content_compositionally(self):
+        requests = (
+            ('Create a file named notes.txt containing "Hello, world!".', "notes.txt", "Hello, world!"),
+            ('Create a file named reports/2026/summary.md containing "Line one, line two!".', "reports/2026/summary.md", "Line one, line two!"),
+        )
+
+        for request, expected_path, expected_content in requests:
+            with self.subTest(request=request):
+                model = SymbolicConversationModel()
+                executed = []
+                model.register_tool(
+                    "create_file",
+                    lambda arguments: executed.append(dict(arguments))
+                    or {"status": "created", "path": arguments["path"]},
+                    required_fields=("path",),
+                    allowed_fields=("path", "content"),
+                    effects=(Atom("entity_exists", ("file",)),),
+                    defaults={"content": ""},
+                    requires_confirmation=False,
+                )
+
+                generated = model.respond_to(request)
+
+                self.assertEqual("complete", generated.status)
+                self.assertEqual("tool_call", generated.response_type)
+                self.assertEqual("create_file", generated.tool_name)
+                results = model.dispatch_tools()
+                self.assertEqual(
+                    [{"path": expected_path, "content": expected_content}],
+                    executed,
+                )
+                self.assertEqual(
+                    {"status": "created", "path": expected_path},
+                    results[0].value,
+                )
+                self.assertIn("<tool_call>", model.stream.values())
+                self.assertIn("<tool_result>", model.stream.values())
+
     def test_clarification_construction_generalizes_to_other_parameter_names(self):
         self.model.begin_continuation(
             Expression("ClarificationResponse", ("destination",)),
