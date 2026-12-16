@@ -1796,7 +1796,13 @@ class SymbolicLanguageContinuation:
                 if not isinstance(field, str) or not field:
                     raise ValueError(f"Invalid capture field for {symbol}.")
 
-                value = render(Token(token) for token in tokens[position:end_position])
+                separator = capture.get("separator")
+                captured_tokens = tokens[position:end_position]
+                value = (
+                    separator.join(captured_tokens)
+                    if isinstance(separator, str)
+                    else render(Token(token) for token in captured_tokens)
+                )
                 captured = LexicalEntry(
                     value,
                     symbol,
