@@ -162,10 +162,12 @@ class BenchmarkBaselineTests(unittest.TestCase):
             cases = json.load(file)["cases"]
         by_id = {case["id"]: case for case in cases}
         self.assertTrue(set(QUICK_CASE_IDS).issubset(by_id))
+        self.assertEqual(3, len(QUICK_CASE_IDS))
         self.assertLess(len(QUICK_CASE_IDS), len(cases) // 2)
         self.assertIn("continuation", {by_id[item]["mode"] for item in QUICK_CASE_IDS})
         self.assertIn("dialogue", {by_id[item]["mode"] for item in QUICK_CASE_IDS})
         self.assertIn("goal", {by_id[item]["mode"] for item in QUICK_CASE_IDS})
+        self.assertEqual("action-planning", by_id["ss-078"]["category"])
 
     def test_initial_suite_has_seventy_eight_unique_cases(self):
         path = Path(__file__).resolve().parents[1] / "benchmark" / "cases.json"
