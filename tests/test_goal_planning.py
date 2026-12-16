@@ -1,4 +1,3 @@
-import json
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -79,26 +78,40 @@ class GoalPlanningTests(unittest.TestCase):
         self.assertFalse(any("Operation selected:" in line for line in output))
         self.assertFalse(any("What path should I use?" in line for line in output))
 
-    def test_goal_benchmark_records_the_actual_user_facing_response_and_stream(self):
+    def test_goal_benchmark_records_the_complete_response_and_execution_trace(self):
         case = {"mode": "goal", "input": "Create a file."}
         result = run_case(case)
-        outputs, stream = run_case_with_trace(case)
+        outputs, trace = run_case_with_trace(case)
 
         self.assertEqual(["Created new_file.txt."], result)
         self.assertEqual(result, outputs)
         self.assertEqual(
             [
-                "<user>", "Create", "a", "file", ".", "</turn>",
-                "<assistant>", "<tool_call>", "create_file",
-                '{"content":"","path":"new_file.txt"}',
-                "</tool_call>", "</turn>",
-                "<tool_result>", "create_file",
-                '{"status":"created","path":"new_file.txt"}',
-                "</tool_result>",
-                "<assistant>", "Created", "new_file.txt", ".", "</turn>",
+                ("user", "input", "<user>"),
+                ("user", "input", "Create"),
+                ("user", "input", "a"),
+                ("user", "input", "file"),
+                ("user", "input", "."),
+                ("user", "input", "</turn>"),
+                ("model", "tool_call", "<assistant>"),
+                ("model", "tool_call", "<tool_call>"),
+                ("model", "tool_call", "create_file"),
+                ("model", "tool_call", '{"content":"","path":"new_file.txt"}'),
+                ("model", "tool_call", "</tool_call>"),
+                ("model", "tool_call", "</turn>"),
+                ("executor", "tool_result", "<tool_result>"),
+                ("executor", "tool_result", "create_file"),
+                ("executor", "tool_result", '{"status":"created","path":"new_file.txt"}'),
+                ("executor", "tool_result", "</tool_result>"),
+                ("model", "response", "<assistant>"),
+                ("model", "response", "Created"),
+                ("model", "response", "new_file.txt"),
+                ("model", "response", "."),
+                ("model", "response", "</turn>"),
             ],
-            stream,
+            [(event["source"], event["phase"], event["token"]) for event in trace],
         )
+        self.assertEqual(list(range(21)), [event["index"] for event in trace])
 
     def test_repl_stream_command_exposes_generated_tool_call_and_result(self):
         remaining = iter(["Create a file.", ":stream", ":quit"])

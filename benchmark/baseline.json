@@ -1,70 +1,294 @@
 {
-  "version": 1,
+  "version": 2,
   "cases": {
     "ss-078": {
-      "approved_responses": null,
-      "rejected_responses": [],
-      "observed_responses": [
-        "Created new_file.txt."
-      ],
-      "observed_history": [
-        [
-          "I don't know."
-        ],
-        [
-          "What path should I use?"
-        ],
-        [
+      "approved": null,
+      "rejected": [],
+      "observed": {
+        "responses": [
           "Created new_file.txt."
+        ],
+        "trace": [
+          {
+            "index": 0,
+            "source": "user",
+            "phase": "input",
+            "token": "<user>"
+          },
+          {
+            "index": 1,
+            "source": "user",
+            "phase": "input",
+            "token": "Create"
+          },
+          {
+            "index": 2,
+            "source": "user",
+            "phase": "input",
+            "token": "a"
+          },
+          {
+            "index": 3,
+            "source": "user",
+            "phase": "input",
+            "token": "file"
+          },
+          {
+            "index": 4,
+            "source": "user",
+            "phase": "input",
+            "token": "."
+          },
+          {
+            "index": 5,
+            "source": "user",
+            "phase": "input",
+            "token": "</turn>"
+          },
+          {
+            "index": 6,
+            "source": "model",
+            "phase": "generation",
+            "token": "<assistant>"
+          },
+          {
+            "index": 7,
+            "source": "model",
+            "phase": "tool_call",
+            "token": "<tool_call>"
+          },
+          {
+            "index": 8,
+            "source": "model",
+            "phase": "tool_call",
+            "token": "create_file"
+          },
+          {
+            "index": 9,
+            "source": "model",
+            "phase": "tool_call",
+            "token": "{\"content\":\"\",\"path\":\"new_file.txt\"}"
+          },
+          {
+            "index": 10,
+            "source": "model",
+            "phase": "generation",
+            "token": "</tool_call>"
+          },
+          {
+            "index": 11,
+            "source": "model",
+            "phase": "generation",
+            "token": "</turn>"
+          },
+          {
+            "index": 12,
+            "source": "executor",
+            "phase": "tool_result",
+            "token": "<tool_result>"
+          },
+          {
+            "index": 13,
+            "source": "executor",
+            "phase": "tool_result",
+            "token": "create_file"
+          },
+          {
+            "index": 14,
+            "source": "executor",
+            "phase": "tool_result",
+            "token": "{\"status\":\"created\",\"path\":\"new_file.txt\"}"
+          },
+          {
+            "index": 15,
+            "source": "executor",
+            "phase": "tool_result",
+            "token": "</tool_result>"
+          },
+          {
+            "index": 16,
+            "source": "model",
+            "phase": "response",
+            "token": "<assistant>"
+          },
+          {
+            "index": 17,
+            "source": "model",
+            "phase": "response",
+            "token": "Created"
+          },
+          {
+            "index": 18,
+            "source": "model",
+            "phase": "response",
+            "token": "new_file.txt"
+          },
+          {
+            "index": 19,
+            "source": "model",
+            "phase": "response",
+            "token": "."
+          },
+          {
+            "index": 20,
+            "source": "model",
+            "phase": "response",
+            "token": "</turn>"
+          }
         ]
-      ],
-      "observed_stream": [
-        "<user>",
-        "Create",
-        "a",
-        "file",
-        ".",
-        "</turn>",
-        "<assistant>",
-        "<tool_call>",
-        "create_file",
-        "{\"content\":\"\",\"path\":\"new_file.txt\"}",
-        "</tool_call>",
-        "</turn>",
-        "<tool_result>",
-        "create_file",
-        "{\"status\":\"created\",\"path\":\"new_file.txt\"}",
-        "</tool_result>",
-        "<assistant>",
-        "Created",
-        "new_file.txt",
-        ".",
-        "</turn>"
-      ],
-      "observed_stream_history": [
-        [
-          "<user>",
-          "Create",
-          "a",
-          "file",
-          ".",
-          "</turn>",
-          "<assistant>",
-          "<tool_call>",
-          "create_file",
-          "{\"content\":\"\",\"path\":\"new_file.txt\"}",
-          "</tool_call>",
-          "</turn>",
-          "<tool_result>",
-          "create_file",
-          "{\"status\":\"created\",\"path\":\"new_file.txt\"}",
-          "</tool_result>",
-          "<assistant>",
-          "Created",
-          "new_file.txt",
-          ".",
-          "</turn>"
-        ]
+      },
+      "history": [
+        {
+          "responses": [
+            "I don't know."
+          ],
+          "trace": null
+        },
+        {
+          "responses": [
+            "What path should I use?"
+          ],
+          "trace": null
+        },
+        {
+          "responses": [
+            "Created new_file.txt."
+          ],
+          "trace": null
+        },
+        {
+          "responses": [
+            "Created new_file.txt."
+          ],
+          "trace": [
+            {
+              "index": 0,
+              "source": "user",
+              "phase": "input",
+              "token": "<user>"
+            },
+            {
+              "index": 1,
+              "source": "user",
+              "phase": "input",
+              "token": "Create"
+            },
+            {
+              "index": 2,
+              "source": "user",
+              "phase": "input",
+              "token": "a"
+            },
+            {
+              "index": 3,
+              "source": "user",
+              "phase": "input",
+              "token": "file"
+            },
+            {
+              "index": 4,
+              "source": "user",
+              "phase": "input",
+              "token": "."
+            },
+            {
+              "index": 5,
+              "source": "user",
+              "phase": "input",
+              "token": "</turn>"
+            },
+            {
+              "index": 6,
+              "source": "model",
+              "phase": "generation",
+              "token": "<assistant>"
+            },
+            {
+              "index": 7,
+              "source": "model",
+              "phase": "tool_call",
+              "token": "<tool_call>"
+            },
+            {
+              "index": 8,
+              "source": "model",
+              "phase": "tool_call",
+              "token": "create_file"
+            },
+            {
+              "index": 9,
+              "source": "model",
+              "phase": "tool_call",
+              "token": "{\"content\":\"\",\"path\":\"new_file.txt\"}"
+            },
+            {
+              "index": 10,
+              "source": "model",
+              "phase": "generation",
+              "token": "</tool_call>"
+            },
+            {
+              "index": 11,
+              "source": "model",
+              "phase": "generation",
+              "token": "</turn>"
+            },
+            {
+              "index": 12,
+              "source": "executor",
+              "phase": "tool_result",
+              "token": "<tool_result>"
+            },
+            {
+              "index": 13,
+              "source": "executor",
+              "phase": "tool_result",
+              "token": "create_file"
+            },
+            {
+              "index": 14,
+              "source": "executor",
+              "phase": "tool_result",
+              "token": "{\"status\":\"created\",\"path\":\"new_file.txt\"}"
+            },
+            {
+              "index": 15,
+              "source": "executor",
+              "phase": "tool_result",
+              "token": "</tool_result>"
+            },
+            {
+              "index": 16,
+              "source": "model",
+              "phase": "response",
+              "token": "<assistant>"
+            },
+            {
+              "index": 17,
+              "source": "model",
+              "phase": "response",
+              "token": "Created"
+            },
+            {
+              "index": 18,
+              "source": "model",
+              "phase": "response",
+              "token": "new_file.txt"
+            },
+            {
+              "index": 19,
+              "source": "model",
+              "phase": "response",
+              "token": "."
+            },
+            {
+              "index": 20,
+              "source": "model",
+              "phase": "response",
+              "token": "</turn>"
+            }
+          ]
+        }
       ]
     }
   }
