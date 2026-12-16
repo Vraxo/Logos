@@ -1,0 +1,56 @@
+{
+  "facts": [
+    {
+      "predicate": "sits_on",
+      "subject": "cat",
+      "object": "mat"
+    },
+    {
+      "predicate": "sits_on",
+      "subject": "dog",
+      "object": "rug"
+    },
+    {
+      "predicate": "sits_on",
+      "subject": "bird",
+      "object": "branch"
+    },
+    {
+      "predicate": "chases",
+      "subject": "cat",
+      "object": "mouse"
+    },
+    {
+      "predicate": "chases",
+      "subject": "dog",
+      "object": "squirrel"
+    },
+    {
+      "predicate": "sits_on",
+      "subject": "dog",
+      "object": "ottoman"
+    },
+    {
+      "predicate": "has_color",
+      "subject": "cat",
+      "object": "black"
+    },
+    {
+      "predicate": "located_in",
+      "subject": "cat",
+      "object": "house"
+    },
+    {
+      "predicate": "has_size",
+      "subject": "cat",
+      "object": "small"
+    }
+  ],
+  "negative_facts": [
+    {
+      "predicate": "has_color",
+      "subject": "cat",
+      "object": "white"
+    }
+  ]
+}

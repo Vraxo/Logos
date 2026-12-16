@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "description": "Declarative descriptions of operations available to the action planner. This catalog is planning metadata; it does not register executable handlers.",
+  "tools": [
+    {
+      "name": "create_file",
+      "description": "Create a new file at the requested path, optionally with initial content.",
+      "effects": [
+        {
+          "kind": "entity_exists",
+          "entity": "file"
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Workspace-relative path for the new file.",
+            "from_goal": "path"
+          },
+          "content": {
+            "type": "string",
+            "description": "Initial file contents.",
+            "default": ""
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      },
+      "requires_confirmation": true
+    },
+    {
+      "name": "run_command",
+      "description": "Run a command in the configured workspace.",
+      "effects": [
+        {
+          "kind": "command_completed"
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "command": {
+            "type": "string",
+            "description": "The command to execute.",
+            "from_goal": "command"
+          }
+        },
+        "required": [
+          "command"
+        ],
+        "additionalProperties": false
+      },
+      "requires_confirmation": true
+    }
+  ]
+}

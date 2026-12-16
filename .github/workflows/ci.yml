@@ -1,0 +1,47 @@
+name: Logos CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run test suite
+        run: python -m unittest discover -s tests -v
+      - name: Run user-facing capability benchmark
+        run: python benchmark.py
+      - name: Upload capability benchmark report
+        uses: actions/upload-artifact@v4
+        with:
+          name: logos-benchmark-${{ github.run_id }}
+          path: |
+            benchmark/results/latest.json
+            benchmark/results/report.md
+          if-no-files-found: error
+      - name: Run sequence-kernel demonstration
+        run: python demo.py
+      - name: Run pointing-based active learning dialogue
+        run: python demo_active.py
+      - name: Run unpointed active learning dialogue
+        run: python demo_unpointed.py
+      - name: Run multi-construction clarification dialogue
+        run: python demo_multi.py
+      - name: Run compositional unpointed learning dialogue
+        run: python demo_composition.py
+      - name: Run unpointed fragment-transfer dialogue
+        run: python demo_fragments.py
+      - name: Run reference-memory conversation
+        run: python demo_dialogue.py
+      - name: Run relational fact dialogue
+        run: python demo_relations.py

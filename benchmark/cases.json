@@ -1,0 +1,699 @@
+{
+  "version": 1,
+  "description": "Curated user-facing capability probes for the symbolic-sequence experiment. Outputs are reviewed, not matched against automatic gold strings.",
+  "cases": [
+    {
+      "id": "ss-001",
+      "category": "text-continuation",
+      "mode": "continuation",
+      "prefix": "the cat sat on the"
+    },
+    {
+      "id": "ss-002",
+      "category": "text-continuation",
+      "mode": "continuation",
+      "prefix": "the dog sat on a"
+    },
+    {
+      "id": "ss-003",
+      "category": "ambiguity",
+      "mode": "continuation",
+      "prefix": "the dog sat on the"
+    },
+    {
+      "id": "ss-004",
+      "category": "text-continuation",
+      "mode": "continuation",
+      "prefix": "the cat sat"
+    },
+    {
+      "id": "ss-005",
+      "category": "text-continuation",
+      "mode": "continuation",
+      "prefix": "the cat chased the"
+    },
+    {
+      "id": "ss-006",
+      "category": "text-continuation",
+      "mode": "continuation",
+      "prefix": "the bird sat on the"
+    },
+    {
+      "id": "ss-007",
+      "category": "ambiguity",
+      "mode": "continuation",
+      "prefix": "the cat"
+    },
+    {
+      "id": "ss-008",
+      "category": "article-agreement",
+      "mode": "continuation",
+      "prefix": "the dog sat on an"
+    },
+    {
+      "id": "ss-009",
+      "category": "grounded-assertion",
+      "mode": "dialogue",
+      "turns": [
+        "The cat sat on the mat."
+      ]
+    },
+    {
+      "id": "ss-010",
+      "category": "grounded-assertion",
+      "mode": "dialogue",
+      "turns": [
+        "The dog sat on the rug."
+      ]
+    },
+    {
+      "id": "ss-011",
+      "category": "grounded-assertion",
+      "mode": "dialogue",
+      "turns": [
+        "The bird sat on the branch."
+      ]
+    },
+    {
+      "id": "ss-012",
+      "category": "yes-no-question",
+      "mode": "dialogue",
+      "turns": [
+        "Did the cat sit on the mat?"
+      ]
+    },
+    {
+      "id": "ss-013",
+      "category": "yes-no-question",
+      "mode": "dialogue",
+      "turns": [
+        "Did the cat sit on the rug?"
+      ]
+    },
+    {
+      "id": "ss-014",
+      "category": "property-question",
+      "mode": "dialogue",
+      "turns": [
+        "Is the cat black?"
+      ]
+    },
+    {
+      "id": "ss-015",
+      "category": "property-question",
+      "mode": "dialogue",
+      "turns": [
+        "Is the cat white?"
+      ]
+    },
+    {
+      "id": "ss-016",
+      "category": "wh-question",
+      "mode": "dialogue",
+      "turns": [
+        "Where did the cat sit?"
+      ]
+    },
+    {
+      "id": "ss-017",
+      "category": "wh-question",
+      "mode": "dialogue",
+      "turns": [
+        "Who did the dog chase?"
+      ]
+    },
+    {
+      "id": "ss-018",
+      "category": "wh-question",
+      "mode": "dialogue",
+      "turns": [
+        "What did the cat chase?"
+      ]
+    },
+    {
+      "id": "ss-019",
+      "category": "wh-question",
+      "mode": "dialogue",
+      "turns": [
+        "What color is the cat?"
+      ]
+    },
+    {
+      "id": "ss-020",
+      "category": "wh-question",
+      "mode": "dialogue",
+      "turns": [
+        "What size is the cat?"
+      ]
+    },
+    {
+      "id": "ss-021",
+      "category": "wh-question",
+      "mode": "dialogue",
+      "turns": [
+        "Where is the cat?"
+      ]
+    },
+    {
+      "id": "ss-022",
+      "category": "conjunction",
+      "mode": "dialogue",
+      "turns": [
+        "The cat sat on the mat and the dog sat on the rug."
+      ]
+    },
+    {
+      "id": "ss-023",
+      "category": "disjunction",
+      "mode": "dialogue",
+      "turns": [
+        "The cat sat on the mat or the dog sat on the chair."
+      ]
+    },
+    {
+      "id": "ss-024",
+      "category": "conditional",
+      "mode": "dialogue",
+      "turns": [
+        "If the cat sat on the mat, then the dog sat on the rug."
+      ]
+    },
+    {
+      "id": "ss-025",
+      "category": "multi-turn-reference",
+      "mode": "dialogue",
+      "turns": [
+        "The cat sat on the mat.",
+        "Where did it sit?"
+      ]
+    },
+    {
+      "id": "ss-026",
+      "category": "multi-turn-reference",
+      "mode": "dialogue",
+      "turns": [
+        "The cat sat on the mat.",
+        "What color is it?"
+      ]
+    },
+    {
+      "id": "ss-027",
+      "category": "multi-turn-reference",
+      "mode": "dialogue",
+      "turns": [
+        "The dog chased the squirrel.",
+        "What did it chase?"
+      ]
+    },
+    {
+      "id": "ss-028",
+      "category": "multi-turn-reference",
+      "mode": "dialogue",
+      "turns": [
+        "The cat sat on the mat and the dog sat on the rug.",
+        "Who did it chase?"
+      ]
+    },
+    {
+      "id": "ss-029",
+      "category": "multi-turn-ambiguity",
+      "mode": "dialogue",
+      "turns": [
+        "The cat sat on the mat and the dog sat on the rug.",
+        "Where did it sit?"
+      ]
+    },
+    {
+      "id": "ss-030",
+      "category": "within-turn-reference",
+      "mode": "dialogue",
+      "turns": [
+        "The cat sat on the mat and the dog sat on the rug and it chased the squirrel."
+      ]
+    },
+    {
+      "id": "ss-031",
+      "category": "unsupported-language",
+      "mode": "dialogue",
+      "turns": [
+        "Hello."
+      ]
+    },
+    {
+      "id": "ss-032",
+      "category": "unsupported-language",
+      "mode": "dialogue",
+      "turns": [
+        "How are you?"
+      ]
+    },
+    {
+      "id": "ss-033",
+      "category": "unsupported-language",
+      "mode": "dialogue",
+      "turns": [
+        "Tell me a joke."
+      ]
+    },
+    {
+      "id": "ss-034",
+      "category": "unsupported-language",
+      "mode": "dialogue",
+      "turns": [
+        "Why is the sky blue?"
+      ]
+    },
+    {
+      "id": "ss-035",
+      "category": "unsupported-language",
+      "mode": "dialogue",
+      "turns": [
+        "Explain gravity in simple terms."
+      ]
+    },
+    {
+      "id": "ss-036",
+      "category": "unsupported-language",
+      "mode": "dialogue",
+      "turns": [
+        "Can you help me plan my day?"
+      ]
+    },
+    {
+      "id": "ss-037",
+      "category": "unsupported-language",
+      "mode": "dialogue",
+      "turns": [
+        "What is a cat?"
+      ]
+    },
+    {
+      "id": "ss-038",
+      "category": "unsupported-language",
+      "mode": "dialogue",
+      "turns": [
+        "The weather is nice today."
+      ]
+    },
+    {
+      "id": "ss-039",
+      "category": "unsupported-composition",
+      "mode": "dialogue",
+      "turns": [
+        "The cat is black and the dog is small."
+      ]
+    },
+    {
+      "id": "ss-040",
+      "category": "unsupported-question",
+      "mode": "dialogue",
+      "turns": [
+        "Why did the cat sit on the mat?"
+      ]
+    },
+    {
+      "id": "ss-041",
+      "category": "physical-state-change",
+      "mode": "dialogue",
+      "turns": [
+        "A glass contains water.",
+        "You pour the water into a bottle.",
+        "What is now inside the glass?",
+        "What is inside the bottle?"
+      ]
+    },
+    {
+      "id": "ss-042",
+      "category": "nested-container-transfer",
+      "mode": "dialogue",
+      "turns": [
+        "A box contains a bottle.",
+        "The bottle contains water.",
+        "You move the bottle into a cupboard.",
+        "What is inside the cupboard?"
+      ]
+    },
+    {
+      "id": "ss-043",
+      "category": "multiple-contained-items",
+      "mode": "dialogue",
+      "turns": [
+        "A box contains a key.",
+        "A box contains a coin.",
+        "What is inside the box?"
+      ]
+    },
+    {
+      "id": "ss-044",
+      "category": "unsupported-transfer",
+      "mode": "dialogue",
+      "turns": [
+        "You move the key into a drawer.",
+        "What is inside the drawer?"
+      ]
+    },
+    {
+      "id": "ss-045",
+      "category": "partial-transfer-conservation",
+      "mode": "dialogue",
+      "turns": [
+        "A box contains a key.",
+        "A box contains a coin.",
+        "You move the key into a drawer.",
+        "What is inside the box?",
+        "What is inside the drawer?"
+      ]
+    },
+    {
+      "id": "ss-046",
+      "category": "property-state-change",
+      "mode": "dialogue",
+      "turns": [
+        "The lamp is off.",
+        "You turn the lamp on.",
+        "Is the lamp on?",
+        "Is the lamp off?"
+      ]
+    },
+    {
+      "id": "ss-047",
+      "category": "action-state-change",
+      "mode": "dialogue",
+      "turns": [
+        "The door is open.",
+        "You close the door.",
+        "Is the door closed?",
+        "Is the door open?"
+      ]
+    },
+    {
+      "id": "ss-048",
+      "category": "reversible-property-change",
+      "mode": "dialogue",
+      "turns": [
+        "The door is open.",
+        "You close the door.",
+        "You open the door.",
+        "Is the door open?",
+        "Is the door closed?"
+      ]
+    },
+    {
+      "id": "ss-049",
+      "category": "spatial-location-change",
+      "mode": "dialogue",
+      "turns": [
+        "The person is in the room.",
+        "You move the person into the garden.",
+        "Where is the person?",
+        "What is inside the room?"
+      ]
+    },
+    {
+      "id": "ss-050",
+      "category": "dynamic-location-questions",
+      "mode": "dialogue",
+      "turns": [
+        "The person is in the room.",
+        "You move the person into the garden.",
+        "Is the person in the garden?",
+        "Is the person in the room?"
+      ]
+    },
+    {
+      "id": "ss-051",
+      "category": "object-pronoun-action",
+      "mode": "dialogue",
+      "turns": [
+        "The door is open.",
+        "You close it.",
+        "Is it closed?",
+        "Is it open?"
+      ]
+    },
+    {
+      "id": "ss-052",
+      "category": "pronoun-action-focus",
+      "mode": "dialogue",
+      "turns": [
+        "The lamp is off.",
+        "You turn it on.",
+        "Is it on?",
+        "Is it off?"
+      ]
+    },
+    {
+      "id": "ss-053",
+      "category": "remove-contained-item",
+      "mode": "dialogue",
+      "turns": [
+        "A box contains a key.",
+        "You remove the key from the box.",
+        "What is inside the box?",
+        "Where is the key?"
+      ]
+    },
+    {
+      "id": "ss-054",
+      "category": "invalid-removal",
+      "mode": "dialogue",
+      "turns": [
+        "You remove the key from the box.",
+        "What is inside the box?"
+      ]
+    },
+    {
+      "id": "ss-055",
+      "category": "remove-and-place",
+      "mode": "dialogue",
+      "turns": [
+        "A box contains a key.",
+        "You remove it from the box.",
+        "You put it into a drawer.",
+        "Where is the key?",
+        "What is inside the box?",
+        "What is inside the drawer?"
+      ]
+    },
+    {
+      "id": "ss-056",
+      "category": "conflicting-state-assertion",
+      "mode": "dialogue",
+      "turns": [
+        "A box contains a key.",
+        "A drawer contains the key.",
+        "Where is the key?"
+      ]
+    },
+    {
+      "id": "ss-057",
+      "category": "quantity-reasoning",
+      "mode": "dialogue",
+      "turns": [
+        "The bowl contains three apples.",
+        "You remove one apple from the bowl.",
+        "How many apples are in the bowl?"
+      ]
+    },
+    {
+      "id": "ss-058",
+      "category": "quantity-transfer-conservation",
+      "mode": "dialogue",
+      "turns": [
+        "The bowl contains three apples.",
+        "You move one apple from the bowl into a box.",
+        "How many apples are in the bowl?",
+        "How many apples are in the box?"
+      ]
+    },
+    {
+      "id": "ss-059",
+      "category": "quantity-addition",
+      "mode": "dialogue",
+      "turns": [
+        "The bowl contains three apples.",
+        "You add two apples to the bowl.",
+        "How many apples are in the bowl?"
+      ]
+    },
+    {
+      "id": "ss-060",
+      "category": "quantity-noun-generalization",
+      "mode": "dialogue",
+      "turns": [
+        "The box contains four coins.",
+        "You remove two coins from the box.",
+        "How many coins are in the box?"
+      ]
+    },
+    {
+      "id": "ss-061",
+      "category": "known-property-conjunction",
+      "mode": "dialogue",
+      "turns": [
+        "The cat is black and the cat is small."
+      ]
+    },
+    {
+      "id": "ss-062",
+      "category": "same-entity-adjective-conjunction",
+      "mode": "dialogue",
+      "turns": [
+        "The cat is black and small."
+      ]
+    },
+    {
+      "id": "ss-063",
+      "category": "same-entity-multiple-adjectives",
+      "mode": "dialogue",
+      "turns": [
+        "The lamp is black and small and on."
+      ]
+    },
+    {
+      "id": "ss-064",
+      "category": "same-entity-property-conjunction-question",
+      "mode": "dialogue",
+      "turns": [
+        "The lamp is black and small and on.",
+        "Is the lamp black and small and on?"
+      ]
+    },
+    {
+      "id": "ss-065",
+      "category": "pronoun-property-conjunction-question",
+      "mode": "dialogue",
+      "turns": [
+        "The lamp is black and small and on.",
+        "Is it black and small and on?"
+      ]
+    },
+    {
+      "id": "ss-066",
+      "category": "multi-property-wh-question",
+      "mode": "dialogue",
+      "turns": [
+        "The lamp is black and small and on.",
+        "What color and size is the lamp?"
+      ]
+    },
+    {
+      "id": "ss-067",
+      "category": "pronoun-multi-property-wh-question",
+      "mode": "dialogue",
+      "turns": [
+        "The lamp is black and small and on.",
+        "What color and size is it?"
+      ]
+    },
+    {
+      "id": "ss-068",
+      "category": "multi-entity-question-conjunction",
+      "mode": "dialogue",
+      "turns": [
+        "The cat is black.",
+        "The dog is white.",
+        "Is the cat black and is the dog white?"
+      ]
+    },
+    {
+      "id": "ss-069",
+      "category": "three-entity-question-conjunction",
+      "mode": "dialogue",
+      "turns": [
+        "The cat is black.",
+        "The dog is white.",
+        "The bird is small.",
+        "Is the cat black and is the dog white and is the bird small?"
+      ]
+    },
+    {
+      "id": "ss-070",
+      "category": "mixed-relation-question-conjunction",
+      "mode": "dialogue",
+      "turns": [
+        "The person is in the room.",
+        "The person is small.",
+        "Is the person in the room and is the person small?"
+      ]
+    },
+    {
+      "id": "ss-071",
+      "category": "open-world-question-conjunction",
+      "mode": "dialogue",
+      "turns": [
+        "The person is in the room.",
+        "Is the person in the room and is the person small?"
+      ]
+    },
+    {
+      "id": "ss-072",
+      "category": "three-valued-question-conjunction",
+      "mode": "dialogue",
+      "turns": [
+        "The person is in the room.",
+        "Is the person small and is the person in the garden?",
+        "Is the person in the garden and is the person small?"
+      ]
+    },
+    {
+      "id": "ss-073",
+      "category": "question-disjunction",
+      "mode": "dialogue",
+      "turns": [
+        "The person is in the room.",
+        "Is the person in the garden or is the person in the room?"
+      ]
+    },
+    {
+      "id": "ss-074",
+      "category": "mixed-logical-question-precedence",
+      "mode": "dialogue",
+      "turns": [
+        "The cat is white.",
+        "The dog is white.",
+        "The bird is small.",
+        "Is the cat black and is the dog white or is the bird small?"
+      ]
+    },
+    {
+      "id": "ss-075",
+      "category": "transitive-containment-location",
+      "mode": "dialogue",
+      "turns": [
+        "A box contains a key.",
+        "The box is in the room.",
+        "Is the key in the room?"
+      ]
+    },
+    {
+      "id": "ss-076",
+      "category": "transitive-containment-update",
+      "mode": "dialogue",
+      "turns": [
+        "A box contains a key.",
+        "The box is in the room.",
+        "You move the box into the garden.",
+        "Is the key in the garden?",
+        "Is the key in the room?"
+      ]
+    },
+    {
+      "id": "ss-077",
+      "category": "natural-multi-turn-assertion",
+      "mode": "dialogue",
+      "turns": [
+        "The cat sat on the mat.",
+        "The cat is black.",
+        "Where did it sit?",
+        "What color is it?"
+      ]
+    },
+    {
+      "id": "ss-078",
+      "category": "action-planning",
+      "mode": "goal",
+      "input": "Create a file."
+    }
+  ]
+}

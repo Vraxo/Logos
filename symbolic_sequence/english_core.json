@@ -1,0 +1,3098 @@
+{
+  "start_symbol": "Sentence",
+  "productions": [
+    {
+      "name": "sentence-from-simple",
+      "left": "Sentence",
+      "right": [
+        "SimpleSentence"
+      ],
+      "meaning": {
+        "child": 0
+      }
+    },
+    {
+      "name": "simple-declarative-sentence",
+      "left": "Sentence",
+      "right": [
+        "Clause",
+        "DeclarativeEnding"
+      ],
+      "meaning": {
+        "kind": {
+          "child": 0,
+          "field": "kind"
+        },
+        "subject": {
+          "child": 0,
+          "field": "subject"
+        },
+        "verb_phrase": {
+          "child": 0,
+          "field": "verb_phrase"
+        },
+        "ending": {
+          "child": 1
+        }
+      }
+    },
+    {
+      "name": "compound-sentence",
+      "left": "Sentence",
+      "right": [
+        "CompoundSentence",
+        "DeclarativeEnding"
+      ],
+      "meaning": {
+        "kind": {
+          "child": 0,
+          "field": "kind"
+        },
+        "operator": {
+          "child": 0,
+          "field": "operator"
+        },
+        "operands": {
+          "child": 0,
+          "field": "operands"
+        },
+        "ending": {
+          "child": 1
+        }
+      }
+    },
+    {
+      "name": "compound-conjunction",
+      "left": "CompoundSentence",
+      "right": [
+        "Conjunction"
+      ],
+      "meaning": {
+        "child": 0
+      }
+    },
+    {
+      "name": "compound-disjunction",
+      "left": "CompoundSentence",
+      "right": [
+        "Disjunction"
+      ],
+      "meaning": {
+        "child": 0
+      }
+    },
+    {
+      "name": "conjunction-two",
+      "left": "Conjunction",
+      "right": [
+        "Clause",
+        "AndWord",
+        "Clause"
+      ],
+      "meaning": {
+        "kind": "logical_compound",
+        "operator": "and",
+        "operands": [
+          {
+            "child": 0
+          },
+          {
+            "child": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "conjunction-more",
+      "left": "Conjunction",
+      "right": [
+        "Clause",
+        "AndWord",
+        "Conjunction"
+      ],
+      "meaning": {
+        "kind": "logical_compound",
+        "operator": "and",
+        "operands": [
+          {
+            "child": 0
+          },
+          {
+            "child": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "disjunction-two",
+      "left": "Disjunction",
+      "right": [
+        "OrTerm",
+        "OrWord",
+        "OrTerm"
+      ],
+      "meaning": {
+        "kind": "logical_compound",
+        "operator": "or",
+        "operands": [
+          {
+            "child": 0
+          },
+          {
+            "child": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "disjunction-more",
+      "left": "Disjunction",
+      "right": [
+        "OrTerm",
+        "OrWord",
+        "Disjunction"
+      ],
+      "meaning": {
+        "kind": "logical_compound",
+        "operator": "or",
+        "operands": [
+          {
+            "child": 0
+          },
+          {
+            "child": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "disjunction-term-clause",
+      "left": "OrTerm",
+      "right": [
+        "Clause"
+      ],
+      "meaning": {
+        "child": 0
+      }
+    },
+    {
+      "name": "disjunction-term-conjunction",
+      "left": "OrTerm",
+      "right": [
+        "Conjunction"
+      ],
+      "meaning": {
+        "child": 0
+      }
+    },
+    {
+      "name": "conditional-sentence",
+      "left": "Sentence",
+      "right": [
+        "IfWord",
+        "Clause",
+        "ClauseComma",
+        "ThenWord",
+        "Clause",
+        "DeclarativeEnding"
+      ],
+      "meaning": {
+        "kind": "logical_compound",
+        "operator": "implies",
+        "operands": [
+          {
+            "child": 1
+          },
+          {
+            "child": 4
+          }
+        ]
+      }
+    },
+    {
+      "name": "declarative-clause",
+      "left": "Clause",
+      "right": [
+        "NounPhrase",
+        "VerbPhrase"
+      ],
+      "meaning": {
+        "kind": "clause",
+        "subject": {
+          "child": 0
+        },
+        "verb_phrase": {
+          "child": 1
+        }
+      }
+    },
+    {
+      "name": "copular-property-clause",
+      "left": "Clause",
+      "right": [
+        "NounPhrase",
+        "Copula",
+        "PropertyAdjective"
+      ],
+      "meaning": {
+        "kind": "clause",
+        "subject": {
+          "child": 0
+        },
+        "verb_phrase": {
+          "kind": "verb_phrase",
+          "lemma": "be",
+          "tense": {
+            "child": 1,
+            "field": "tense"
+          },
+          "complement": {
+            "kind": "adjective",
+            "value": {
+              "child": 2,
+              "field": "value"
+            },
+            "property": {
+              "child": 2,
+              "field": "property"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "copular-property-conjunction-clause",
+      "left": "Sentence",
+      "right": [
+        "NounPhrase",
+        "Copula",
+        "PropertyAdjectiveConjunction",
+        "DeclarativeEnding"
+      ],
+      "meaning": {
+        "kind": "property_conjunction",
+        "subject": {
+          "child": 0
+        },
+        "tense": {
+          "child": 1,
+          "field": "tense"
+        },
+        "adjectives": {
+          "child": 2
+        },
+        "ending": {
+          "child": 3
+        }
+      }
+    },
+    {
+      "name": "property-adjective-conjunction-two",
+      "left": "PropertyAdjectiveConjunction",
+      "right": [
+        "PropertyAdjective",
+        "AndWord",
+        "PropertyAdjective"
+      ],
+      "meaning": {
+        "kind": "adjective_conjunction",
+        "left": {
+          "child": 0
+        },
+        "right": {
+          "child": 2
+        }
+      }
+    },
+    {
+      "name": "property-adjective-conjunction-more",
+      "left": "PropertyAdjectiveConjunction",
+      "right": [
+        "PropertyAdjective",
+        "AndWord",
+        "PropertyAdjectiveConjunction"
+      ],
+      "meaning": {
+        "kind": "adjective_conjunction",
+        "left": {
+          "child": 0
+        },
+        "right": {
+          "child": 2
+        }
+      }
+    },
+    {
+      "name": "negative-copular-property-clause",
+      "left": "Clause",
+      "right": [
+        "NounPhrase",
+        "Copula",
+        "NegationParticle",
+        "PropertyAdjective"
+      ],
+      "meaning": {
+        "kind": "clause",
+        "subject": {
+          "child": 0
+        },
+        "verb_phrase": {
+          "kind": "verb_phrase",
+          "lemma": "be",
+          "tense": {
+            "child": 1,
+            "field": "tense"
+          },
+          "polarity": {
+            "child": 2,
+            "field": "polarity"
+          },
+          "complement": {
+            "kind": "adjective",
+            "value": {
+              "child": 3,
+              "field": "value"
+            },
+            "property": {
+              "child": 3,
+              "field": "property"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "negative-declarative-clause",
+      "left": "Clause",
+      "right": [
+        "NounPhrase",
+        "PastAuxiliary",
+        "NegationParticle",
+        "BaseVerb",
+        "PrepositionalPhrase"
+      ],
+      "meaning": {
+        "kind": "clause",
+        "subject": {
+          "child": 0
+        },
+        "verb_phrase": {
+          "kind": "verb_phrase",
+          "lemma": {
+            "child": 3,
+            "field": "lemma"
+          },
+          "tense": {
+            "child": 1,
+            "field": "tense"
+          },
+          "polarity": {
+            "child": 2,
+            "field": "polarity"
+          },
+          "complement": {
+            "child": 4
+          }
+        }
+      }
+    },
+    {
+      "name": "locative-copular-wh-question",
+      "left": "SimpleSentence",
+      "right": [
+        "WhereWord",
+        "Copula",
+        "NounPhrase",
+        "QuestionEnding"
+      ],
+      "meaning": {
+        "kind": "wh_question",
+        "query_frame": {
+          "child": 0,
+          "field": "query_frame"
+        },
+        "subject": {
+          "child": 2
+        },
+        "verb_phrase": {
+          "kind": "verb_phrase",
+          "lemma": "be",
+          "tense": {
+            "child": 1,
+            "field": "tense"
+          }
+        },
+        "ending": {
+          "child": 3
+        }
+      }
+    },
+    {
+      "name": "copular-multi-property-wh-question",
+      "left": "SimpleSentence",
+      "right": [
+        "PropertyWhWord",
+        "PropertyNounConjunction",
+        "Copula",
+        "NounPhrase",
+        "QuestionEnding"
+      ],
+      "meaning": {
+        "kind": "wh_property_conjunction",
+        "properties": {
+          "child": 1
+        },
+        "tense": {
+          "child": 2,
+          "field": "tense"
+        },
+        "subject": {
+          "child": 3
+        },
+        "ending": {
+          "child": 4
+        }
+      }
+    },
+    {
+      "name": "property-noun-conjunction-two",
+      "left": "PropertyNounConjunction",
+      "right": [
+        "PropertyNoun",
+        "AndWord",
+        "PropertyNoun"
+      ],
+      "meaning": {
+        "kind": "property_noun_conjunction",
+        "left": {
+          "child": 0
+        },
+        "right": {
+          "child": 2
+        }
+      }
+    },
+    {
+      "name": "property-noun-conjunction-more",
+      "left": "PropertyNounConjunction",
+      "right": [
+        "PropertyNoun",
+        "AndWord",
+        "PropertyNounConjunction"
+      ],
+      "meaning": {
+        "kind": "property_noun_conjunction",
+        "left": {
+          "child": 0
+        },
+        "right": {
+          "child": 2
+        }
+      }
+    },
+    {
+      "name": "copular-property-wh-question",
+      "left": "SimpleSentence",
+      "right": [
+        "PropertyWhWord",
+        "PropertyNoun",
+        "Copula",
+        "NounPhrase",
+        "QuestionEnding"
+      ],
+      "meaning": {
+        "kind": "wh_question",
+        "query_frame": {
+          "child": 0,
+          "field": "query_frame"
+        },
+        "property": {
+          "child": 1,
+          "field": "property"
+        },
+        "subject": {
+          "child": 3
+        },
+        "verb_phrase": {
+          "kind": "verb_phrase",
+          "lemma": "be",
+          "tense": {
+            "child": 2,
+            "field": "tense"
+          }
+        },
+        "ending": {
+          "child": 4
+        }
+      }
+    },
+    {
+      "name": "simple-question-conjunction",
+      "left": "SimpleSentence",
+      "right": [
+        "QuestionConjunction",
+        "QuestionEnding"
+      ],
+      "meaning": {
+        "kind": {
+          "child": 0,
+          "field": "kind"
+        },
+        "operator": {
+          "child": 0,
+          "field": "operator"
+        },
+        "operands": {
+          "child": 0,
+          "field": "operands"
+        },
+        "ending": {
+          "child": 1
+        }
+      }
+    },
+    {
+      "name": "simple-question-disjunction",
+      "left": "SimpleSentence",
+      "right": [
+        "Disjunction",
+        "QuestionEnding"
+      ],
+      "meaning": {
+        "kind": {
+          "child": 0,
+          "field": "kind"
+        },
+        "operator": {
+          "child": 0,
+          "field": "operator"
+        },
+        "operands": {
+          "child": 0,
+          "field": "operands"
+        },
+        "ending": {
+          "child": 1
+        }
+      }
+    },
+    {
+      "name": "disjunction-term-question-clause",
+      "left": "OrTerm",
+      "right": [
+        "YesNoQuestionClause"
+      ],
+      "meaning": {
+        "child": 0
+      }
+    },
+    {
+      "name": "disjunction-term-question-conjunction",
+      "left": "OrTerm",
+      "right": [
+        "QuestionConjunction"
+      ],
+      "meaning": {
+        "child": 0
+      }
+    },
+    {
+      "name": "question-conjunction-two",
+      "left": "QuestionConjunction",
+      "right": [
+        "YesNoQuestionClause",
+        "AndWord",
+        "YesNoQuestionClause"
+      ],
+      "meaning": {
+        "kind": "logical_compound",
+        "operator": "and",
+        "operands": [
+          {
+            "child": 0
+          },
+          {
+            "child": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "question-conjunction-more",
+      "left": "QuestionConjunction",
+      "right": [
+        "YesNoQuestionClause",
+        "AndWord",
+        "QuestionConjunction"
+      ],
+      "meaning": {
+        "kind": "logical_compound",
+        "operator": "and",
+        "operands": [
+          {
+            "child": 0
+          },
+          {
+            "child": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "copular-adjective-question-clause",
+      "left": "YesNoQuestionClause",
+      "right": [
+        "Copula",
+        "NounPhrase",
+        "PropertyAdjective"
+      ],
+      "meaning": {
+        "kind": "yes_no_question",
+        "subject": {
+          "child": 1
+        },
+        "verb_phrase": {
+          "kind": "verb_phrase",
+          "lemma": "be",
+          "tense": {
+            "child": 0,
+            "field": "tense"
+          },
+          "complement": {
+            "kind": "adjective",
+            "value": {
+              "child": 2,
+              "field": "value"
+            },
+            "property": {
+              "child": 2,
+              "field": "property"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "copular-locative-question-clause",
+      "left": "YesNoQuestionClause",
+      "right": [
+        "Copula",
+        "NounPhrase",
+        "Preposition",
+        "NounPhrase"
+      ],
+      "meaning": {
+        "kind": "yes_no_question",
+        "subject": {
+          "child": 1
+        },
+        "verb_phrase": {
+          "kind": "verb_phrase",
+          "lemma": "be",
+          "tense": {
+            "child": 0,
+            "field": "tense"
+          },
+          "complement": {
+            "kind": "prepositional_phrase",
+            "relation": {
+              "child": 2,
+              "field": "relation"
+            },
+            "object": {
+              "child": 3
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "copular-adjective-question",
+      "left": "SimpleSentence",
+      "right": [
+        "Copula",
+        "NounPhrase",
+        "PropertyAdjective",
+        "QuestionEnding"
+      ],
+      "meaning": {
+        "kind": "yes_no_question",
+        "subject": {
+          "child": 1
+        },
+        "verb_phrase": {
+          "kind": "verb_phrase",
+          "lemma": "be",
+          "tense": {
+            "child": 0,
+            "field": "tense"
+          },
+          "complement": {
+            "kind": "adjective",
+            "value": {
+              "child": 2,
+              "field": "value"
+            },
+            "property": {
+              "child": 2,
+              "field": "property"
+            }
+          }
+        },
+        "ending": {
+          "child": 3
+        }
+      }
+    },
+    {
+      "name": "copular-adjective-conjunction-question",
+      "left": "SimpleSentence",
+      "right": [
+        "Copula",
+        "NounPhrase",
+        "PropertyAdjectiveConjunction",
+        "QuestionEnding"
+      ],
+      "meaning": {
+        "kind": "yes_no_property_conjunction",
+        "subject": {
+          "child": 1
+        },
+        "adjectives": {
+          "child": 2
+        },
+        "ending": {
+          "child": 3
+        },
+        "tense": {
+          "child": 0,
+          "field": "tense"
+        }
+      }
+    },
+    {
+      "name": "ambiguity-response",
+      "left": "SimpleSentence",
+      "right": [
+        "ExistentialPronoun",
+        "Copula",
+        "DegreeWord",
+        "ComparisonWord",
+        "NumberWord",
+        "Adjective",
+        "ResponseNoun",
+        "DeclarativeEnding"
+      ],
+      "meaning": {
+        "kind": "ambiguity_response",
+        "subject": {
+          "child": 0,
+          "field": "role"
+        },
+        "copula": {
+          "child": 1,
+          "field": "tense"
+        },
+        "degree": {
+          "child": 2,
+          "field": "degree"
+        },
+        "comparison": {
+          "child": 3,
+          "field": "comparison"
+        },
+        "count": {
+          "child": 4,
+          "field": "count"
+        },
+        "quality": {
+          "child": 5,
+          "field": "quality"
+        },
+        "entity": {
+          "child": 6,
+          "field": "entity"
+        },
+        "ending": {
+          "child": 7
+        }
+      }
+    },
+    {
+      "name": "pronoun-noun-phrase",
+      "left": "NounPhrase",
+      "right": [
+        "Pronoun"
+      ],
+      "meaning": {
+        "kind": "entity",
+        "value": {
+          "child": 0,
+          "field": "entity"
+        },
+        "definiteness": "definite",
+        "reference": {
+          "child": 0,
+          "field": "reference"
+        }
+      }
+    },
+    {
+      "name": "confirmation-response",
+      "left": "SimpleSentence",
+      "right": [
+        "ResponseWord",
+        "DeclarativeEnding"
+      ],
+      "meaning": {
+        "kind": "confirmation_response",
+        "response": {
+          "child": 0,
+          "field": "response"
+        },
+        "ending": {
+          "child": 1
+        }
+      }
+    },
+    {
+      "name": "uncertainty-response",
+      "left": "SimpleSentence",
+      "right": [
+        "FirstPersonPronoun",
+        "NegativeAuxiliary",
+        "KnowledgeVerb",
+        "DeclarativeEnding"
+      ],
+      "meaning": {
+        "kind": "uncertainty_response",
+        "speaker": {
+          "child": 0,
+          "field": "person"
+        },
+        "polarity": {
+          "child": 1,
+          "field": "polarity"
+        },
+        "verb": {
+          "child": 2,
+          "field": "lemma"
+        },
+        "ending": {
+          "child": 3
+        }
+      }
+    },
+    {
+      "name": "noun-phrase",
+      "left": "NounPhrase",
+      "right": [
+        "Determiner",
+        "Noun"
+      ],
+      "meaning": {
+        "kind": "entity",
+        "value": {
+          "child": 1,
+          "field": "entity"
+        },
+        "definiteness": {
+          "child": 0,
+          "field": "definiteness"
+        }
+      },
+      "constraints": [
+        {
+          "kind": "feature_match",
+          "left_child": 0,
+          "left_field": "selects_initial_sound",
+          "right_child": 1,
+          "right_field": "initial_sound"
+        }
+      ]
+    },
+    {
+      "name": "verb-phrase",
+      "left": "VerbPhrase",
+      "right": [
+        "Verb",
+        "PrepositionalPhrase"
+      ],
+      "meaning": {
+        "kind": "verb_phrase",
+        "lemma": {
+          "child": 0,
+          "field": "lemma"
+        },
+        "complement": {
+          "child": 1
+        },
+        "tense": {
+          "child": 0,
+          "field": "tense"
+        }
+      }
+    },
+    {
+      "name": "transitive-verb-phrase",
+      "left": "VerbPhrase",
+      "right": [
+        "Verb",
+        "NounPhrase"
+      ],
+      "meaning": {
+        "kind": "verb_phrase",
+        "lemma": {
+          "child": 0,
+          "field": "lemma"
+        },
+        "complement": {
+          "kind": "direct_object",
+          "object": {
+            "child": 1
+          }
+        },
+        "tense": {
+          "child": 0,
+          "field": "tense"
+        }
+      }
+    },
+    {
+      "name": "prepositional-phrase",
+      "left": "PrepositionalPhrase",
+      "right": [
+        "Preposition",
+        "NounPhrase"
+      ],
+      "meaning": {
+        "kind": "prepositional_phrase",
+        "relation": {
+          "child": 0,
+          "field": "relation"
+        },
+        "object": {
+          "child": 1
+        }
+      }
+    },
+    {
+      "name": "yes-no-question",
+      "left": "SimpleSentence",
+      "right": [
+        "PastAuxiliary",
+        "NounPhrase",
+        "BaseVerb",
+        "PrepositionalPhrase",
+        "QuestionEnding"
+      ],
+      "meaning": {
+        "kind": "yes_no_question",
+        "subject": {
+          "child": 1
+        },
+        "verb_phrase": {
+          "kind": "verb_phrase",
+          "lemma": {
+            "child": 2,
+            "field": "lemma"
+          },
+          "tense": {
+            "child": 0,
+            "field": "tense"
+          },
+          "complement": {
+            "kind": "prepositional_phrase",
+            "relation": {
+              "child": 3,
+              "field": "relation"
+            },
+            "object": {
+              "child": 3,
+              "field": "object"
+            }
+          }
+        },
+        "ending": {
+          "child": 4
+        }
+      }
+    },
+    {
+      "name": "wh-object-question",
+      "left": "SimpleSentence",
+      "right": [
+        "WhQuestionWord",
+        "PastAuxiliary",
+        "NounPhrase",
+        "BaseVerb",
+        "QuestionEnding"
+      ],
+      "meaning": {
+        "kind": "wh_question",
+        "query_frame": {
+          "child": 0,
+          "field": "query_frame"
+        },
+        "subject": {
+          "child": 2
+        },
+        "verb_phrase": {
+          "kind": "verb_phrase",
+          "lemma": {
+            "child": 3,
+            "field": "lemma"
+          },
+          "tense": {
+            "child": 1,
+            "field": "tense"
+          },
+          "complement": {
+            "kind": "query_object"
+          }
+        },
+        "ending": {
+          "child": 4
+        }
+      }
+    },
+    {
+      "name": "mass-noun-phrase",
+      "left": "NounPhrase",
+      "right": [
+        "MassNoun"
+      ],
+      "meaning": {
+        "kind": "entity",
+        "value": {
+          "child": 0,
+          "field": "entity"
+        },
+        "definiteness": "mass"
+      },
+      "continuation": false
+    },
+    {
+      "name": "second-person-noun-phrase",
+      "left": "NounPhrase",
+      "right": [
+        "SecondPersonPronoun"
+      ],
+      "meaning": {
+        "kind": "entity",
+        "value": {
+          "child": 0,
+          "field": "entity"
+        },
+        "definiteness": "definite"
+      },
+      "continuation": false
+    },
+    {
+      "name": "transfer-verb-phrase",
+      "left": "VerbPhrase",
+      "right": [
+        "Verb",
+        "NounPhrase",
+        "PrepositionalPhrase"
+      ],
+      "meaning": {
+        "kind": "verb_phrase",
+        "lemma": {
+          "child": 0,
+          "field": "lemma"
+        },
+        "complement": {
+          "kind": "transfer",
+          "object": {
+            "child": 1
+          },
+          "destination": {
+            "child": 2
+          }
+        },
+        "tense": {
+          "child": 0,
+          "field": "tense"
+        }
+      },
+      "continuation": false
+    },
+    {
+      "name": "contained-object-wh-question",
+      "left": "SimpleSentence",
+      "right": [
+        "WhQuestionWord",
+        "Copula",
+        "Preposition",
+        "NounPhrase",
+        "QuestionEnding"
+      ],
+      "meaning": {
+        "kind": "wh_question",
+        "query_frame": "contained_object",
+        "container": {
+          "child": 3
+        },
+        "ending": {
+          "child": 4
+        },
+        "relation": {
+          "child": 2,
+          "field": "relation"
+        }
+      },
+      "continuation": false
+    },
+    {
+      "name": "contained-object-wh-question-with-time",
+      "left": "SimpleSentence",
+      "right": [
+        "WhQuestionWord",
+        "Copula",
+        "TimeAdverb",
+        "Preposition",
+        "NounPhrase",
+        "QuestionEnding"
+      ],
+      "meaning": {
+        "kind": "wh_question",
+        "query_frame": "contained_object",
+        "container": {
+          "child": 4
+        },
+        "ending": {
+          "child": 5
+        },
+        "relation": {
+          "child": 3,
+          "field": "relation"
+        }
+      },
+      "continuation": false
+    },
+    {
+      "name": "property-change-verb-phrase",
+      "left": "VerbPhrase",
+      "right": [
+        "Verb",
+        "NounPhrase",
+        "PropertyAdjective"
+      ],
+      "continuation": false,
+      "meaning": {
+        "kind": "verb_phrase",
+        "lemma": {
+          "child": 0,
+          "field": "lemma"
+        },
+        "complement": {
+          "kind": "property_change",
+          "object": {
+            "child": 1
+          },
+          "property": {
+            "child": 2,
+            "field": "property"
+          },
+          "value": {
+            "child": 2,
+            "field": "value"
+          }
+        },
+        "tense": {
+          "child": 0,
+          "field": "tense"
+        }
+      }
+    },
+    {
+      "name": "copular-locative-yes-no-question",
+      "left": "SimpleSentence",
+      "right": [
+        "Copula",
+        "NounPhrase",
+        "PrepositionalPhrase",
+        "QuestionEnding"
+      ],
+      "continuation": false,
+      "meaning": {
+        "kind": "yes_no_question",
+        "subject": {
+          "child": 1
+        },
+        "verb_phrase": {
+          "kind": "verb_phrase",
+          "lemma": "be",
+          "tense": {
+            "child": 0,
+            "field": "tense"
+          },
+          "complement": {
+            "child": 2
+          }
+        },
+        "ending": {
+          "child": 3
+        }
+      }
+    },
+    {
+      "name": "removal-verb-phrase",
+      "left": "VerbPhrase",
+      "right": [
+        "Verb",
+        "NounPhrase",
+        "FromPrepositionalPhrase"
+      ],
+      "continuation": false,
+      "meaning": {
+        "kind": "verb_phrase",
+        "lemma": {
+          "child": 0,
+          "field": "lemma"
+        },
+        "complement": {
+          "kind": "removal",
+          "object": {
+            "child": 1
+          },
+          "source": {
+            "child": 2
+          }
+        },
+        "tense": {
+          "child": 0,
+          "field": "tense"
+        }
+      }
+    },
+    {
+      "name": "from-prepositional-phrase",
+      "left": "FromPrepositionalPhrase",
+      "right": [
+        "FromPreposition",
+        "NounPhrase"
+      ],
+      "continuation": false,
+      "meaning": {
+        "kind": "prepositional_phrase",
+        "relation": {
+          "child": 0,
+          "field": "relation"
+        },
+        "object": {
+          "child": 1
+        }
+      }
+    },
+    {
+      "name": "singular-quantified-noun-phrase",
+      "left": "QuantifiedNounPhrase",
+      "right": [
+        "CardinalNumber",
+        "SingularCountNoun"
+      ],
+      "continuation": false,
+      "meaning": {
+        "kind": "quantified_entity",
+        "value": {
+          "child": 1,
+          "field": "entity"
+        },
+        "quantity": {
+          "child": 0,
+          "field": "value"
+        },
+        "number": {
+          "child": 1,
+          "field": "number"
+        }
+      },
+      "constraints": [
+        {
+          "kind": "feature_match",
+          "left_child": 0,
+          "left_field": "number",
+          "right_child": 1,
+          "right_field": "number"
+        }
+      ]
+    },
+    {
+      "name": "plural-quantified-noun-phrase",
+      "left": "QuantifiedNounPhrase",
+      "right": [
+        "CardinalNumber",
+        "PluralCountNoun"
+      ],
+      "continuation": false,
+      "meaning": {
+        "kind": "quantified_entity",
+        "value": {
+          "child": 1,
+          "field": "entity"
+        },
+        "quantity": {
+          "child": 0,
+          "field": "value"
+        },
+        "number": {
+          "child": 1,
+          "field": "number"
+        }
+      },
+      "constraints": [
+        {
+          "kind": "feature_match",
+          "left_child": 0,
+          "left_field": "number",
+          "right_child": 1,
+          "right_field": "number"
+        }
+      ]
+    },
+    {
+      "name": "quantified-containment-verb-phrase",
+      "left": "VerbPhrase",
+      "right": [
+        "Verb",
+        "QuantifiedNounPhrase"
+      ],
+      "continuation": false,
+      "meaning": {
+        "kind": "verb_phrase",
+        "lemma": {
+          "child": 0,
+          "field": "lemma"
+        },
+        "complement": {
+          "kind": "quantified_direct_object",
+          "object": {
+            "child": 1
+          }
+        },
+        "tense": {
+          "child": 0,
+          "field": "tense"
+        }
+      }
+    },
+    {
+      "name": "quantity-removal-verb-phrase",
+      "left": "VerbPhrase",
+      "right": [
+        "Verb",
+        "QuantifiedNounPhrase",
+        "FromPrepositionalPhrase"
+      ],
+      "continuation": false,
+      "meaning": {
+        "kind": "verb_phrase",
+        "lemma": {
+          "child": 0,
+          "field": "lemma"
+        },
+        "complement": {
+          "kind": "quantity_removal",
+          "object": {
+            "child": 1
+          },
+          "source": {
+            "child": 2
+          }
+        },
+        "tense": {
+          "child": 0,
+          "field": "tense"
+        }
+      }
+    },
+    {
+      "name": "how-many-phrase",
+      "left": "HowManyPhrase",
+      "right": [
+        "HowWord",
+        "ManyWord"
+      ],
+      "continuation": false,
+      "meaning": {
+        "kind": "how_many"
+      }
+    },
+    {
+      "name": "quantity-in-container-question",
+      "left": "SimpleSentence",
+      "right": [
+        "HowManyPhrase",
+        "PluralCountNoun",
+        "PluralCopula",
+        "PrepositionalPhrase",
+        "QuestionEnding"
+      ],
+      "continuation": false,
+      "meaning": {
+        "kind": "wh_question",
+        "query_frame": "quantity_in_container",
+        "item": {
+          "kind": "entity",
+          "value": {
+            "child": 1,
+            "field": "entity"
+          }
+        },
+        "container": {
+          "child": 3,
+          "field": "object"
+        },
+        "relation": {
+          "child": 3,
+          "field": "relation"
+        },
+        "ending": {
+          "child": 4
+        }
+      }
+    },
+    {
+      "name": "plural-quantity-answer",
+      "left": "SimpleSentence",
+      "right": [
+        "CardinalNumber",
+        "PluralCountNoun",
+        "DeclarativeEnding"
+      ],
+      "continuation": false,
+      "meaning": {
+        "kind": "quantity_answer",
+        "quantity": {
+          "child": 0,
+          "field": "value"
+        },
+        "item": {
+          "child": 1,
+          "field": "entity"
+        },
+        "number": {
+          "child": 1,
+          "field": "number"
+        },
+        "ending": {
+          "child": 2
+        }
+      }
+    },
+    {
+      "name": "singular-quantity-answer",
+      "left": "SimpleSentence",
+      "right": [
+        "CardinalNumber",
+        "SingularCountNoun",
+        "DeclarativeEnding"
+      ],
+      "continuation": false,
+      "meaning": {
+        "kind": "quantity_answer",
+        "quantity": {
+          "child": 0,
+          "field": "value"
+        },
+        "item": {
+          "child": 1,
+          "field": "entity"
+        },
+        "number": {
+          "child": 1,
+          "field": "number"
+        },
+        "ending": {
+          "child": 2
+        }
+      }
+    },
+    {
+      "name": "quantity-transfer-verb-phrase",
+      "left": "VerbPhrase",
+      "right": [
+        "Verb",
+        "QuantifiedNounPhrase",
+        "FromPrepositionalPhrase",
+        "PrepositionalPhrase"
+      ],
+      "continuation": false,
+      "meaning": {
+        "kind": "verb_phrase",
+        "lemma": {
+          "child": 0,
+          "field": "lemma"
+        },
+        "complement": {
+          "kind": "quantity_transfer",
+          "object": {
+            "child": 1
+          },
+          "source": {
+            "child": 2
+          },
+          "destination": {
+            "child": 3
+          }
+        },
+        "tense": {
+          "child": 0,
+          "field": "tense"
+        }
+      }
+    },
+    {
+      "name": "quantity-add-verb-phrase",
+      "left": "VerbPhrase",
+      "right": [
+        "Verb",
+        "QuantifiedNounPhrase",
+        "PrepositionalPhrase"
+      ],
+      "continuation": false,
+      "meaning": {
+        "kind": "verb_phrase",
+        "lemma": {
+          "child": 0,
+          "field": "lemma"
+        },
+        "complement": {
+          "kind": "quantity_add",
+          "object": {
+            "child": 1
+          },
+          "destination": {
+            "child": 2
+          }
+        },
+        "tense": {
+          "child": 0,
+          "field": "tense"
+        }
+      }
+    },
+    {
+      "name": "imperative-direct-object-request",
+      "left": "Sentence",
+      "right": [
+        "Verb",
+        "NounPhrase",
+        "DeclarativeEnding"
+      ],
+      "continuation": false,
+      "meaning": {
+        "kind": "action_request",
+        "action": {
+          "kind": "action",
+          "lemma": {
+            "child": 0,
+            "field": "lemma"
+          },
+          "complement": {
+            "kind": "direct_object",
+            "object": {
+              "child": 1
+            }
+          }
+        },
+        "ending": {
+          "child": 2
+        }
+      }
+    }
+  ],
+  "lexicon": [
+    {
+      "word": ".",
+      "category": "DeclarativeEnding",
+      "meaning": {
+        "kind": "terminal_punctuation",
+        "mark": ".",
+        "sentence_type": "declarative"
+      }
+    },
+    {
+      "word": "the",
+      "category": "Determiner",
+      "meaning": {
+        "definiteness": "definite",
+        "selects_initial_sound": "*"
+      }
+    },
+    {
+      "word": "a",
+      "category": "Determiner",
+      "meaning": {
+        "definiteness": "indefinite",
+        "selects_initial_sound": "consonant"
+      }
+    },
+    {
+      "word": "an",
+      "category": "Determiner",
+      "meaning": {
+        "definiteness": "indefinite",
+        "selects_initial_sound": "vowel"
+      }
+    },
+    {
+      "word": "cat",
+      "category": "Noun",
+      "meaning": {
+        "entity": "cat",
+        "initial_sound": "consonant"
+      }
+    },
+    {
+      "word": "dog",
+      "category": "Noun",
+      "meaning": {
+        "entity": "dog",
+        "initial_sound": "consonant"
+      }
+    },
+    {
+      "word": "bird",
+      "category": "Noun",
+      "meaning": {
+        "entity": "bird",
+        "initial_sound": "consonant"
+      }
+    },
+    {
+      "word": "mat",
+      "category": "Noun",
+      "meaning": {
+        "entity": "mat",
+        "initial_sound": "consonant"
+      }
+    },
+    {
+      "word": "rug",
+      "category": "Noun",
+      "meaning": {
+        "entity": "rug",
+        "initial_sound": "consonant"
+      }
+    },
+    {
+      "word": "branch",
+      "category": "Noun",
+      "meaning": {
+        "entity": "branch",
+        "initial_sound": "consonant"
+      }
+    },
+    {
+      "word": "cushion",
+      "category": "Noun",
+      "meaning": {
+        "entity": "cushion",
+        "initial_sound": "consonant"
+      }
+    },
+    {
+      "word": "chair",
+      "category": "Noun",
+      "meaning": {
+        "entity": "chair",
+        "initial_sound": "consonant"
+      }
+    },
+    {
+      "word": "sat",
+      "category": "Verb",
+      "meaning": {
+        "lemma": "sit",
+        "tense": "past"
+      }
+    },
+    {
+      "word": "sits",
+      "category": "Verb",
+      "meaning": {
+        "lemma": "sit",
+        "tense": "present"
+      }
+    },
+    {
+      "word": "on",
+      "category": "Preposition",
+      "meaning": {
+        "relation": "on"
+      }
+    },
+    {
+      "word": "mouse",
+      "category": "Noun",
+      "meaning": {
+        "entity": "mouse",
+        "initial_sound": "consonant"
+      }
+    },
+    {
+      "word": "squirrel",
+      "category": "Noun",
+      "meaning": {
+        "entity": "squirrel",
+        "initial_sound": "consonant"
+      }
+    },
+    {
+      "word": "chased",
+      "category": "Verb",
+      "meaning": {
+        "lemma": "chase",
+        "tense": "past"
+      }
+    },
+    {
+      "word": "chases",
+      "category": "Verb",
+      "meaning": {
+        "lemma": "chase",
+        "tense": "present"
+      }
+    },
+    {
+      "word": "ottoman",
+      "category": "Noun",
+      "meaning": {
+        "entity": "ottoman",
+        "initial_sound": "vowel"
+      }
+    },
+    {
+      "word": "did",
+      "category": "PastAuxiliary",
+      "meaning": {
+        "tense": "past"
+      }
+    },
+    {
+      "word": "sit",
+      "category": "BaseVerb",
+      "meaning": {
+        "lemma": "sit",
+        "tense": "base"
+      }
+    },
+    {
+      "word": "?",
+      "category": "QuestionEnding",
+      "meaning": {
+        "kind": "terminal_punctuation",
+        "mark": "?",
+        "sentence_type": "yes_no_question"
+      }
+    },
+    {
+      "word": "where",
+      "category": "WhQuestionWord",
+      "meaning": {
+        "query_frame": "prepositional_phrase",
+        "answer_type": "location"
+      }
+    },
+    {
+      "word": "who",
+      "category": "WhQuestionWord",
+      "meaning": {
+        "query_frame": "direct_object",
+        "answer_type": "person"
+      }
+    },
+    {
+      "word": "what",
+      "category": "WhQuestionWord",
+      "meaning": {
+        "answer_type": "thing",
+        "query_frame": "direct_object"
+      }
+    },
+    {
+      "word": "chase",
+      "category": "BaseVerb",
+      "meaning": {
+        "lemma": "chase",
+        "tense": "base"
+      }
+    },
+    {
+      "word": "yes",
+      "category": "ResponseWord",
+      "meaning": {
+        "response": "affirmative"
+      }
+    },
+    {
+      "word": "no",
+      "category": "ResponseWord",
+      "meaning": {
+        "response": "negative"
+      }
+    },
+    {
+      "word": "I",
+      "category": "FirstPersonPronoun",
+      "meaning": {
+        "person": "first_person"
+      }
+    },
+    {
+      "word": "don't",
+      "category": "NegativeAuxiliary",
+      "meaning": {
+        "polarity": "negative"
+      }
+    },
+    {
+      "word": "know",
+      "category": "KnowledgeVerb",
+      "meaning": {
+        "lemma": "know"
+      }
+    },
+    {
+      "word": "not",
+      "category": "NegationParticle",
+      "meaning": {
+        "polarity": "negative"
+      }
+    },
+    {
+      "word": "it",
+      "category": "Pronoun",
+      "meaning": {
+        "entity": "it",
+        "reference": "salient"
+      }
+    },
+    {
+      "word": "understand",
+      "category": "KnowledgeVerb",
+      "meaning": {
+        "lemma": "understand"
+      }
+    },
+    {
+      "word": "there",
+      "category": "ExistentialPronoun",
+      "meaning": {
+        "role": "existential"
+      }
+    },
+    {
+      "word": "is",
+      "category": "Copula",
+      "meaning": {
+        "tense": "present"
+      }
+    },
+    {
+      "word": "more",
+      "category": "DegreeWord",
+      "meaning": {
+        "degree": "comparative"
+      }
+    },
+    {
+      "word": "than",
+      "category": "ComparisonWord",
+      "meaning": {
+        "comparison": "than"
+      }
+    },
+    {
+      "word": "one",
+      "category": "NumberWord",
+      "meaning": {
+        "count": "one"
+      }
+    },
+    {
+      "word": "possible",
+      "category": "Adjective",
+      "meaning": {
+        "quality": "possible"
+      }
+    },
+    {
+      "word": "answer",
+      "category": "ResponseNoun",
+      "meaning": {
+        "entity": "answer"
+      }
+    },
+    {
+      "word": "black",
+      "category": "PropertyAdjective",
+      "meaning": {
+        "value": "black",
+        "property": "color"
+      }
+    },
+    {
+      "word": "white",
+      "category": "PropertyAdjective",
+      "meaning": {
+        "value": "white",
+        "property": "color"
+      }
+    },
+    {
+      "word": "blue",
+      "category": "PropertyAdjective",
+      "meaning": {
+        "value": "blue",
+        "property": "color"
+      }
+    },
+    {
+      "word": "what",
+      "category": "PropertyWhWord",
+      "meaning": {
+        "query_frame": "adjective"
+      }
+    },
+    {
+      "word": "color",
+      "category": "PropertyNoun",
+      "meaning": {
+        "property": "color"
+      }
+    },
+    {
+      "word": "where",
+      "category": "WhereWord",
+      "meaning": {
+        "query_frame": "prepositional_phrase"
+      }
+    },
+    {
+      "word": "is",
+      "category": "Verb",
+      "meaning": {
+        "lemma": "be",
+        "tense": "present"
+      }
+    },
+    {
+      "word": "in",
+      "category": "Preposition",
+      "meaning": {
+        "relation": "in"
+      }
+    },
+    {
+      "word": "house",
+      "category": "Noun",
+      "meaning": {
+        "entity": "house",
+        "initial_sound": "consonant"
+      }
+    },
+    {
+      "word": "small",
+      "category": "PropertyAdjective",
+      "meaning": {
+        "property": "size",
+        "value": "small"
+      }
+    },
+    {
+      "word": "size",
+      "category": "PropertyNoun",
+      "meaning": {
+        "property": "size"
+      }
+    },
+    {
+      "word": "and",
+      "category": "AndWord",
+      "meaning": {
+        "operator": "and"
+      }
+    },
+    {
+      "word": "or",
+      "category": "OrWord",
+      "meaning": {
+        "operator": "or"
+      }
+    },
+    {
+      "word": "if",
+      "category": "IfWord",
+      "meaning": {
+        "operator": "implies",
+        "role": "antecedent"
+      }
+    },
+    {
+      "word": ",",
+      "category": "ClauseComma",
+      "meaning": {
+        "kind": "clause_separator"
+      }
+    },
+    {
+      "word": "then",
+      "category": "ThenWord",
+      "meaning": {
+        "operator": "implies",
+        "role": "consequent"
+      }
+    },
+    {
+      "word": "water",
+      "category": "MassNoun",
+      "meaning": {
+        "entity": "water",
+        "initial_sound": "consonant"
+      },
+      "continuation": false
+    },
+    {
+      "word": "glass",
+      "category": "Noun",
+      "meaning": {
+        "entity": "glass",
+        "initial_sound": "consonant"
+      },
+      "continuation": false
+    },
+    {
+      "word": "bottle",
+      "category": "Noun",
+      "meaning": {
+        "entity": "bottle",
+        "initial_sound": "consonant"
+      },
+      "continuation": false
+    },
+    {
+      "word": "you",
+      "category": "SecondPersonPronoun",
+      "meaning": {
+        "entity": "you"
+      },
+      "continuation": false
+    },
+    {
+      "word": "contains",
+      "category": "Verb",
+      "meaning": {
+        "lemma": "contain",
+        "tense": "present"
+      },
+      "continuation": false
+    },
+    {
+      "word": "pour",
+      "category": "Verb",
+      "meaning": {
+        "lemma": "pour",
+        "tense": "present"
+      },
+      "continuation": false
+    },
+    {
+      "word": "into",
+      "category": "Preposition",
+      "meaning": {
+        "relation": "into"
+      },
+      "continuation": false
+    },
+    {
+      "word": "inside",
+      "category": "Preposition",
+      "meaning": {
+        "relation": "inside"
+      },
+      "continuation": false
+    },
+    {
+      "word": "now",
+      "category": "TimeAdverb",
+      "meaning": {
+        "value": "now"
+      },
+      "continuation": false
+    },
+    {
+      "word": "empty",
+      "category": "PropertyAdjective",
+      "meaning": {
+        "value": "empty",
+        "property": "contents"
+      },
+      "continuation": false
+    },
+    {
+      "word": "water",
+      "category": "Noun",
+      "meaning": {
+        "entity": "water",
+        "initial_sound": "consonant"
+      },
+      "continuation": false
+    },
+    {
+      "word": "box",
+      "category": "Noun",
+      "meaning": {
+        "entity": "box",
+        "initial_sound": "consonant"
+      },
+      "continuation": false
+    },
+    {
+      "word": "cupboard",
+      "category": "Noun",
+      "meaning": {
+        "entity": "cupboard",
+        "initial_sound": "consonant"
+      },
+      "continuation": false
+    },
+    {
+      "word": "coin",
+      "category": "Noun",
+      "meaning": {
+        "entity": "coin",
+        "initial_sound": "consonant"
+      },
+      "continuation": false
+    },
+    {
+      "word": "key",
+      "category": "Noun",
+      "meaning": {
+        "entity": "key",
+        "initial_sound": "consonant"
+      },
+      "continuation": false
+    },
+    {
+      "word": "move",
+      "category": "Verb",
+      "meaning": {
+        "lemma": "move",
+        "tense": "present"
+      },
+      "continuation": false
+    },
+    {
+      "word": "drawer",
+      "category": "Noun",
+      "meaning": {
+        "entity": "drawer",
+        "initial_sound": "consonant"
+      },
+      "continuation": false
+    },
+    {
+      "word": "lamp",
+      "category": "Noun",
+      "meaning": {
+        "entity": "lamp",
+        "initial_sound": "consonant"
+      },
+      "continuation": false
+    },
+    {
+      "word": "door",
+      "category": "Noun",
+      "meaning": {
+        "entity": "door",
+        "initial_sound": "consonant"
+      },
+      "continuation": false
+    },
+    {
+      "word": "turn",
+      "category": "Verb",
+      "meaning": {
+        "lemma": "turn",
+        "tense": "present"
+      },
+      "continuation": false
+    },
+    {
+      "word": "close",
+      "category": "Verb",
+      "meaning": {
+        "lemma": "close",
+        "tense": "present"
+      },
+      "continuation": false
+    },
+    {
+      "word": "open",
+      "category": "Verb",
+      "meaning": {
+        "lemma": "open",
+        "tense": "present"
+      },
+      "continuation": false
+    },
+    {
+      "word": "on",
+      "category": "PropertyAdjective",
+      "meaning": {
+        "value": "on",
+        "property": "power"
+      },
+      "continuation": false
+    },
+    {
+      "word": "off",
+      "category": "PropertyAdjective",
+      "meaning": {
+        "value": "off",
+        "property": "power"
+      },
+      "continuation": false
+    },
+    {
+      "word": "open",
+      "category": "PropertyAdjective",
+      "meaning": {
+        "value": "open",
+        "property": "state"
+      },
+      "continuation": false
+    },
+    {
+      "word": "closed",
+      "category": "PropertyAdjective",
+      "meaning": {
+        "value": "closed",
+        "property": "state"
+      },
+      "continuation": false
+    },
+    {
+      "word": "person",
+      "category": "Noun",
+      "meaning": {
+        "entity": "person",
+        "initial_sound": "consonant"
+      },
+      "continuation": false
+    },
+    {
+      "word": "room",
+      "category": "Noun",
+      "meaning": {
+        "entity": "room",
+        "initial_sound": "consonant"
+      },
+      "continuation": false
+    },
+    {
+      "word": "garden",
+      "category": "Noun",
+      "meaning": {
+        "entity": "garden",
+        "initial_sound": "consonant"
+      },
+      "continuation": false
+    },
+    {
+      "word": "remove",
+      "category": "Verb",
+      "meaning": {
+        "lemma": "remove",
+        "tense": "present"
+      },
+      "continuation": false
+    },
+    {
+      "word": "from",
+      "category": "FromPreposition",
+      "meaning": {
+        "relation": "from"
+      },
+      "continuation": false
+    },
+    {
+      "word": "put",
+      "category": "Verb",
+      "meaning": {
+        "lemma": "put",
+        "tense": "present"
+      },
+      "continuation": false
+    },
+    {
+      "word": "one",
+      "category": "CardinalNumber",
+      "meaning": {
+        "value": 1,
+        "number": "singular"
+      },
+      "continuation": false
+    },
+    {
+      "word": "two",
+      "category": "CardinalNumber",
+      "meaning": {
+        "value": 2,
+        "number": "plural"
+      },
+      "continuation": false
+    },
+    {
+      "word": "three",
+      "category": "CardinalNumber",
+      "meaning": {
+        "value": 3,
+        "number": "plural"
+      },
+      "continuation": false
+    },
+    {
+      "word": "apple",
+      "category": "SingularCountNoun",
+      "meaning": {
+        "entity": "apple",
+        "number": "singular",
+        "initial_sound": "vowel"
+      },
+      "continuation": false
+    },
+    {
+      "word": "apples",
+      "category": "PluralCountNoun",
+      "meaning": {
+        "entity": "apple",
+        "number": "plural"
+      },
+      "continuation": false
+    },
+    {
+      "word": "bowl",
+      "category": "Noun",
+      "meaning": {
+        "entity": "bowl",
+        "initial_sound": "consonant"
+      },
+      "continuation": false
+    },
+    {
+      "word": "how",
+      "category": "HowWord",
+      "meaning": {
+        "value": "how"
+      },
+      "continuation": false
+    },
+    {
+      "word": "many",
+      "category": "ManyWord",
+      "meaning": {
+        "value": "many"
+      },
+      "continuation": false
+    },
+    {
+      "word": "are",
+      "category": "PluralCopula",
+      "meaning": {
+        "tense": "present"
+      },
+      "continuation": false
+    },
+    {
+      "word": "add",
+      "category": "Verb",
+      "meaning": {
+        "lemma": "add",
+        "tense": "present"
+      },
+      "continuation": false
+    },
+    {
+      "word": "to",
+      "category": "Preposition",
+      "meaning": {
+        "relation": "to"
+      },
+      "continuation": false
+    },
+    {
+      "word": "four",
+      "category": "CardinalNumber",
+      "meaning": {
+        "value": 4,
+        "number": "plural"
+      },
+      "continuation": false
+    },
+    {
+      "word": "five",
+      "category": "CardinalNumber",
+      "meaning": {
+        "value": 5,
+        "number": "plural"
+      },
+      "continuation": false
+    },
+    {
+      "word": "six",
+      "category": "CardinalNumber",
+      "meaning": {
+        "value": 6,
+        "number": "plural"
+      },
+      "continuation": false
+    },
+    {
+      "word": "seven",
+      "category": "CardinalNumber",
+      "meaning": {
+        "value": 7,
+        "number": "plural"
+      },
+      "continuation": false
+    },
+    {
+      "word": "eight",
+      "category": "CardinalNumber",
+      "meaning": {
+        "value": 8,
+        "number": "plural"
+      },
+      "continuation": false
+    },
+    {
+      "word": "nine",
+      "category": "CardinalNumber",
+      "meaning": {
+        "value": 9,
+        "number": "plural"
+      },
+      "continuation": false
+    },
+    {
+      "word": "ten",
+      "category": "CardinalNumber",
+      "meaning": {
+        "value": 10,
+        "number": "plural"
+      },
+      "continuation": false
+    },
+    {
+      "word": "coin",
+      "category": "SingularCountNoun",
+      "meaning": {
+        "entity": "coin",
+        "number": "singular",
+        "initial_sound": "consonant"
+      },
+      "continuation": false
+    },
+    {
+      "word": "coins",
+      "category": "PluralCountNoun",
+      "meaning": {
+        "entity": "coin",
+        "number": "plural"
+      },
+      "continuation": false
+    },
+    {
+      "word": "create",
+      "category": "Verb",
+      "meaning": {
+        "lemma": "create",
+        "tense": "base"
+      },
+      "continuation": false
+    },
+    {
+      "word": "file",
+      "category": "Noun",
+      "meaning": {
+        "entity": "file",
+        "initial_sound": "consonant"
+      },
+      "continuation": false
+    }
+  ],
+  "verb_frames": [
+    {
+      "verb": "sit",
+      "complement_kind": "prepositional_phrase",
+      "preposition": "on",
+      "predicate": "sits_on",
+      "answer_template": {
+        "kind": "prepositional_phrase",
+        "relation": "on",
+        "object": {
+          "kind": "entity",
+          "value": {
+            "slot": "object"
+          },
+          "definiteness": {
+            "default": "definite"
+          }
+        }
+      }
+    },
+    {
+      "verb": "chase",
+      "complement_kind": "direct_object",
+      "predicate": "chases",
+      "answer_template": {
+        "kind": "direct_object",
+        "object": {
+          "kind": "entity",
+          "value": {
+            "slot": "object"
+          },
+          "definiteness": {
+            "default": "definite"
+          }
+        }
+      }
+    },
+    {
+      "verb": "be",
+      "complement_kind": "adjective",
+      "predicate": "has_color",
+      "answer_template": {
+        "kind": "adjective",
+        "value": {
+          "slot": "object"
+        },
+        "property": "color"
+      },
+      "property": "color",
+      "state_effect": {
+        "kind": "set_property",
+        "entity_slot": "subject",
+        "property": "color",
+        "value_slot": "object"
+      }
+    },
+    {
+      "verb": "be",
+      "complement_kind": "prepositional_phrase",
+      "preposition": "in",
+      "predicate": "located_in",
+      "answer_template": {
+        "kind": "prepositional_phrase",
+        "relation": "in",
+        "object": {
+          "kind": "entity",
+          "value": {
+            "slot": "object"
+          },
+          "definiteness": {
+            "default": "definite"
+          }
+        }
+      },
+      "state_effect": {
+        "kind": "assert_containment",
+        "container_slot": "object",
+        "item_slot": "subject"
+      }
+    },
+    {
+      "verb": "be",
+      "complement_kind": "adjective",
+      "property": "size",
+      "predicate": "has_size",
+      "answer_template": {
+        "kind": "adjective",
+        "property": "size",
+        "value": {
+          "slot": "object"
+        }
+      },
+      "state_effect": {
+        "kind": "set_property",
+        "entity_slot": "subject",
+        "property": "size",
+        "value_slot": "object"
+      }
+    },
+    {
+      "verb": "contain",
+      "complement_kind": "direct_object",
+      "predicate": "contains",
+      "answer_template": {
+        "kind": "direct_object",
+        "object": {
+          "kind": "entity",
+          "value": {
+            "slot": "object"
+          },
+          "definiteness": {
+            "default": "definite"
+          }
+        }
+      },
+      "state_effect": {
+        "kind": "assert_containment",
+        "container_slot": "subject",
+        "item_slot": "object"
+      }
+    },
+    {
+      "verb": "pour",
+      "complement_kind": "transfer",
+      "preposition": "into",
+      "predicate": "pours",
+      "answer_template": {
+        "kind": "transfer",
+        "object": {
+          "kind": "entity",
+          "value": {
+            "slot": "object"
+          },
+          "definiteness": {
+            "default": "definite"
+          }
+        },
+        "destination": {
+          "kind": "prepositional_phrase",
+          "relation": "into",
+          "object": {
+            "kind": "entity",
+            "value": {
+              "slot": "destination"
+            },
+            "definiteness": {
+              "default": "indefinite"
+            }
+          }
+        }
+      },
+      "state_effect": {
+        "kind": "transfer_contained_item",
+        "item_slot": "object",
+        "destination_slot": "destination"
+      }
+    },
+    {
+      "verb": "be",
+      "complement_kind": "adjective",
+      "predicate": "has_contents_state",
+      "answer_template": {
+        "kind": "adjective",
+        "property": "contents",
+        "value": {
+          "slot": "object"
+        }
+      },
+      "property": "contents",
+      "state_effect": {
+        "kind": "set_property",
+        "entity_slot": "subject",
+        "property": "contents",
+        "value_slot": "object"
+      }
+    },
+    {
+      "verb": "move",
+      "complement_kind": "transfer",
+      "preposition": "into",
+      "predicate": "moves",
+      "answer_template": {
+        "kind": "transfer",
+        "object": {
+          "kind": "entity",
+          "value": {
+            "slot": "object"
+          },
+          "definiteness": {
+            "default": "definite"
+          }
+        },
+        "destination": {
+          "kind": "prepositional_phrase",
+          "relation": "into",
+          "object": {
+            "kind": "entity",
+            "value": {
+              "slot": "destination"
+            },
+            "definiteness": {
+              "default": "indefinite"
+            }
+          }
+        }
+      },
+      "state_effect": {
+        "kind": "transfer_contained_item",
+        "item_slot": "object",
+        "destination_slot": "destination"
+      }
+    },
+    {
+      "verb": "be",
+      "complement_kind": "adjective",
+      "predicate": "has_power_state",
+      "answer_template": {
+        "kind": "adjective",
+        "property": "power",
+        "value": {
+          "slot": "object"
+        }
+      },
+      "property": "power",
+      "state_effect": {
+        "kind": "set_property",
+        "entity_slot": "subject",
+        "property": "power",
+        "value_slot": "object"
+      }
+    },
+    {
+      "verb": "be",
+      "complement_kind": "adjective",
+      "predicate": "has_entity_state",
+      "answer_template": {
+        "kind": "adjective",
+        "property": "state",
+        "value": {
+          "slot": "object"
+        }
+      },
+      "property": "state",
+      "state_effect": {
+        "kind": "set_property",
+        "entity_slot": "subject",
+        "property": "state",
+        "value_slot": "object"
+      }
+    },
+    {
+      "verb": "turn",
+      "complement_kind": "property_change",
+      "property": "power",
+      "predicate": "turns_property",
+      "answer_template": {
+        "kind": "property_change",
+        "object": {
+          "kind": "entity",
+          "value": {
+            "slot": "object"
+          },
+          "definiteness": {
+            "default": "definite"
+          }
+        },
+        "property": "power",
+        "value": {
+          "slot": "value"
+        }
+      },
+      "state_effect": {
+        "kind": "set_property",
+        "entity_slot": "object",
+        "property": "power",
+        "value_slot": "value"
+      }
+    },
+    {
+      "verb": "close",
+      "complement_kind": "direct_object",
+      "predicate": "closes",
+      "answer_template": {
+        "kind": "direct_object",
+        "object": {
+          "kind": "entity",
+          "value": {
+            "slot": "object"
+          },
+          "definiteness": {
+            "default": "definite"
+          }
+        }
+      },
+      "state_effect": {
+        "kind": "set_property",
+        "entity_slot": "object",
+        "property": "state",
+        "value": "closed"
+      }
+    },
+    {
+      "verb": "open",
+      "complement_kind": "direct_object",
+      "predicate": "opens",
+      "answer_template": {
+        "kind": "direct_object",
+        "object": {
+          "kind": "entity",
+          "value": {
+            "slot": "object"
+          },
+          "definiteness": {
+            "default": "definite"
+          }
+        }
+      },
+      "state_effect": {
+        "kind": "set_property",
+        "entity_slot": "object",
+        "property": "state",
+        "value": "open"
+      }
+    },
+    {
+      "verb": "remove",
+      "complement_kind": "removal",
+      "preposition": "from",
+      "predicate": "removes",
+      "answer_template": {
+        "kind": "removal",
+        "object": {
+          "kind": "entity",
+          "value": {
+            "slot": "object"
+          },
+          "definiteness": {
+            "default": "definite"
+          }
+        },
+        "source": {
+          "kind": "prepositional_phrase",
+          "relation": "from",
+          "object": {
+            "kind": "entity",
+            "value": {
+              "slot": "source"
+            },
+            "definiteness": {
+              "default": "definite"
+            }
+          }
+        }
+      },
+      "state_effect": {
+        "kind": "remove_contained_item",
+        "item_slot": "object",
+        "source_slot": "source"
+      }
+    },
+    {
+      "verb": "put",
+      "complement_kind": "transfer",
+      "preposition": "into",
+      "predicate": "puts",
+      "answer_template": {
+        "kind": "transfer",
+        "object": {
+          "kind": "entity",
+          "value": {
+            "slot": "object"
+          },
+          "definiteness": {
+            "default": "definite"
+          }
+        },
+        "destination": {
+          "kind": "prepositional_phrase",
+          "relation": "into",
+          "object": {
+            "kind": "entity",
+            "value": {
+              "slot": "destination"
+            },
+            "definiteness": {
+              "default": "indefinite"
+            }
+          }
+        }
+      },
+      "state_effect": {
+        "kind": "put_contained_item",
+        "item_slot": "object",
+        "destination_slot": "destination"
+      }
+    },
+    {
+      "verb": "contain",
+      "complement_kind": "quantified_direct_object",
+      "predicate": "contains_quantity",
+      "answer_template": {
+        "kind": "quantified_direct_object",
+        "object": {
+          "kind": "quantified_entity",
+          "value": {
+            "slot": "object"
+          },
+          "quantity": {
+            "slot": "quantity"
+          }
+        }
+      },
+      "state_effect": {
+        "kind": "set_contained_quantity",
+        "container_slot": "subject",
+        "item_slot": "object",
+        "quantity_slot": "quantity"
+      }
+    },
+    {
+      "verb": "remove",
+      "complement_kind": "quantity_removal",
+      "preposition": "from",
+      "predicate": "removes_quantity",
+      "answer_template": {
+        "kind": "quantity_removal",
+        "object": {
+          "kind": "quantified_entity",
+          "value": {
+            "slot": "object"
+          },
+          "quantity": {
+            "slot": "quantity"
+          }
+        },
+        "source": {
+          "kind": "prepositional_phrase",
+          "relation": "from",
+          "object": {
+            "kind": "entity",
+            "value": {
+              "slot": "source"
+            },
+            "definiteness": {
+              "default": "definite"
+            }
+          }
+        }
+      },
+      "state_effect": {
+        "kind": "remove_contained_quantity",
+        "source_slot": "source",
+        "item_slot": "object",
+        "quantity_slot": "quantity"
+      }
+    },
+    {
+      "verb": "move",
+      "complement_kind": "quantity_transfer",
+      "preposition": "from",
+      "predicate": "moves_quantity",
+      "answer_template": {
+        "kind": "quantity_transfer",
+        "object": {
+          "kind": "quantified_entity",
+          "value": {
+            "slot": "object"
+          },
+          "quantity": {
+            "slot": "quantity"
+          }
+        },
+        "source": {
+          "kind": "prepositional_phrase",
+          "relation": "from",
+          "object": {
+            "kind": "entity",
+            "value": {
+              "slot": "source"
+            },
+            "definiteness": {
+              "default": "definite"
+            }
+          }
+        },
+        "destination": {
+          "kind": "prepositional_phrase",
+          "relation": "into",
+          "object": {
+            "kind": "entity",
+            "value": {
+              "slot": "destination"
+            },
+            "definiteness": {
+              "default": "indefinite"
+            }
+          }
+        }
+      },
+      "state_effect": {
+        "kind": "move_contained_quantity",
+        "source_slot": "source",
+        "destination_slot": "destination",
+        "item_slot": "object",
+        "quantity_slot": "quantity"
+      }
+    },
+    {
+      "verb": "add",
+      "complement_kind": "quantity_add",
+      "preposition": "to",
+      "predicate": "adds_quantity",
+      "answer_template": {
+        "kind": "quantity_add",
+        "object": {
+          "kind": "quantified_entity",
+          "value": {
+            "slot": "object"
+          },
+          "quantity": {
+            "slot": "quantity"
+          }
+        },
+        "destination": {
+          "kind": "prepositional_phrase",
+          "relation": "to",
+          "object": {
+            "kind": "entity",
+            "value": {
+              "slot": "destination"
+            },
+            "definiteness": {
+              "default": "definite"
+            }
+          }
+        }
+      },
+      "state_effect": {
+        "kind": "add_contained_quantity",
+        "container_slot": "destination",
+        "item_slot": "object",
+        "quantity_slot": "quantity"
+      }
+    },
+    {
+      "verb": "create",
+      "complement_kind": "direct_object",
+      "predicate": "creates",
+      "answer_template": {
+        "kind": "direct_object",
+        "object": {
+          "kind": "entity",
+          "value": {
+            "slot": "object"
+          },
+          "definiteness": {
+            "default": "definite"
+          }
+        }
+      },
+      "goal_effect": {
+        "kind": "entity_exists",
+        "entity": {
+          "slot": "object"
+        }
+      }
+    }
+  ]
+}
