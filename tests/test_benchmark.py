@@ -142,7 +142,7 @@ class BenchmarkBaselineTests(unittest.TestCase):
         self.assertEqual("Created file.txt.", row["Expected output"])
         self.assertEqual("Created new_file.txt.\nSecond line.", row["Actual output"])
         self.assertEqual("CHANGED", row["Status"])
-        self.assertEqual(trace, json.loads(row["Token trace"]))
+        self.assertEqual("<tool_call>", row["Raw transcript"])
 
     def test_csv_report_preserves_multiline_fields_and_unapproved_output(self):
         report = render_report([{
@@ -169,19 +169,19 @@ class BenchmarkBaselineTests(unittest.TestCase):
             cases = json.load(file)["cases"]
         by_id = {case["id"]: case for case in cases}
         self.assertTrue(set(QUICK_CASE_IDS).issubset(by_id))
-        self.assertEqual(3, len(QUICK_CASE_IDS))
+        self.assertEqual(4, len(QUICK_CASE_IDS))
         self.assertLess(len(QUICK_CASE_IDS), len(cases) // 2)
         self.assertIn("continuation", {by_id[item]["mode"] for item in QUICK_CASE_IDS})
         self.assertIn("dialogue", {by_id[item]["mode"] for item in QUICK_CASE_IDS})
         self.assertIn("goal", {by_id[item]["mode"] for item in QUICK_CASE_IDS})
-        self.assertEqual("action-planning", by_id["ss-078"]["category"])
+        self.assertEqual("action-planning", by_id["ss-078"]["category"])\n        self.assertEqual("parameterized-file-creation", by_id["ss-079"]["category"])
 
-    def test_initial_suite_has_seventy_eight_unique_cases(self):
+    def test_initial_suite_has_seventy_nine_unique_cases(self):
         path = Path(__file__).resolve().parents[1] / "benchmark" / "cases.json"
         with path.open("r", encoding="utf-8") as file:
             cases = json.load(file)["cases"]
         identifiers = [case["id"] for case in cases]
-        self.assertEqual(78, len(cases))
+        self.assertEqual(79, len(cases))
         self.assertEqual(len(identifiers), len(set(identifiers)))
 
     def test_every_benchmark_mode_returns_a_trace(self):
