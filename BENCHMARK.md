@@ -27,22 +27,22 @@ python benchmark.py --review
 
 The runner writes:
 
-- benchmark/results/report.md: readable report with a compact index and expandable case-by-case details, including the complete token trace.
-- benchmark/results/latest.json: machine-readable results containing inputs, responses, trace events, and review status.
+- benchmark/results/report.md: a single comparison table with each input, last human-approved output, current output, and review status.
+- benchmark/results/latest.json: machine-readable results containing inputs, responses, complete token traces, and review status.
 - benchmark/baseline.json: human review decisions and deduplicated observation history.
 
 The generated benchmark/results directory is local output and should not be committed. The curated test cases and reviewed baseline are version-controlled.
 
 ## Report layout
 
-The report starts with a count of approved, changed, new, and rejected cases. Its case index is intentionally compact. Each expandable case then contains:
+The default report is deliberately just one table:
 
-- the exact input or turn sequence;
-- the current response;
-- the ordered token trace, with token index, producer (user, prompt, model, or executor), phase (input, tool_call, tool_result, or response), and token value;
-- the previously approved response and trace, when one exists.
+| Case | Input | Expected output | Actual output | Status |
+|---|---|---|---|---|
 
-This keeps the overview scannable without hiding the details needed to understand a failure.
+There is one row per case. For multi-turn cases, inputs and outputs are numbered in their cells. “Expected output” is the last human-approved response; unreviewed cases say “not approved” rather than pretending the current output is the expected one.
+
+The status still compares both the visible response and exact token trace. A changed trace can therefore trigger review even when the response text is unchanged. Full traces remain in `latest.json` for debugging, not in the default report.
 
 ## Approval rules
 

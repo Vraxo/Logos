@@ -107,15 +107,15 @@ class BenchmarkBaselineTests(unittest.TestCase):
             {event["phase"] for event in record["observed"]["trace"]},
         )
 
-    def test_report_contains_expandable_case_details_and_token_trace(self):
+    def test_report_is_a_plain_input_expected_actual_table(self):
         observation = make_observation(
             ["Created new_file.txt."],
             [
                 {"index": 0, "source": "user", "phase": "input", "token": "<user>"},
                 {"index": 1, "source": "model", "phase": "tool_call", "token": "<tool_call>"},
-                {"index": 2, "source": "executor", "phase": "tool_result", "token": "<tool_result>"},
             ],
         )
+        approved = make_observation(["Created file.txt."], [])
         report = render_report([{
             "case": {
                 "id": "ss-078",
@@ -124,15 +124,34 @@ class BenchmarkBaselineTests(unittest.TestCase):
                 "input": "Create a file.",
             },
             "observation": observation,
+            "previous": approved,
+            "status": "changed",
+        }])
+
+        self.assertIn("| Case | Input | Expected output | Actual output | Status |", report)
+        self.assertIn("Create a file.", report)
+        self.assertIn("Created file.txt.", report)
+        self.assertIn("Created new_file.txt.", report)
+        self.assertIn("**CHANGED**", report)
+        self.assertNotIn("<details>", report)
+        self.assertNotIn("Generated and executed token trace", report)
+
+    def test_report_marks_unapproved_expected_output_explicitly(self):
+        report = render_report([{
+            "case": {
+                "id": "ss-001",
+                "category": "continuation",
+                "mode": "continuation",
+                "prefix": "the cat sat on the",
+            },
+            "observation": make_observation(["mat"], []),
             "previous": None,
             "status": "new",
         }])
 
-        self.assertIn("<details>", report)
-        self.assertIn("Generated and executed token trace", report)
-        self.assertIn("Executor", report)
-        self.assertIn("&lt;tool_call&gt;", report)
-        self.assertIn("Created new_file.txt.", report)
+        self.assertIn("— not approved —", report)
+        self.assertIn(":continue the cat sat on the", report)
+        self.assertIn("| **NEW** |", report)
 
     def test_initial_suite_has_seventy_eight_unique_cases(self):
         path = Path(__file__).resolve().parents[1] / "benchmark" / "cases.json"
