@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from pathlib import Path
 
 from symbolic_sequence import (
     ActionPlanner,
@@ -12,6 +13,7 @@ from symbolic_sequence import (
     SymbolicLanguageContinuation,
 )
 from symbolic_sequence.tokens import Token, render
+from workspace_tools import register_workspace_tools
 
 
 _DIVIDER = "────────────────────────"
@@ -33,7 +35,19 @@ def _write_response(
 
 def _inspectable_facts(engine) -> tuple:
     """Keep static language definitions out of conversational fact inspection."""
-    internal = {"grammar_production", "lexical_entry", "verb_frame", "language_start_symbol"}
+    internal = {
+        "grammar_production",
+        "lexical_entry",
+        "verb_frame",
+        "language_start_symbol",
+        "tool_available",
+        "tool_effect",
+        "tool_parameter",
+        "tool_parameter_default",
+        "tool_parameter_fallback",
+        "tool_parameter_source",
+        "tool_requires_confirmation",
+    }
     return tuple(fact for fact in engine.facts() if fact.predicate not in internal)
 
 
@@ -53,8 +67,10 @@ def run_chat(
     output_line: Callable[[str], None],
     *,
     color: bool = False,
+    workspace: Path | str | None = None,
 ) -> int:
     model = SymbolicConversationModel()
+    register_workspace_tools(model, workspace)
     engine = model.knowledge
 
     output_line(_paint("Symbolic-sequence · symbolic conversation", "1;36", color))
@@ -180,6 +196,10 @@ def run_chat(
                 result = model.emit_text(response)
             else:
                 result = model.respond_to(text)
+
+            if result.response_type == "tool_call":
+                model.dispatch_tools()
+                result = model.respond_to_tool_results()
 
             response = _format_generation(result)
             if response:

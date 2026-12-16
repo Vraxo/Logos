@@ -105,20 +105,42 @@ class SymbolicConversationModelTests(unittest.TestCase):
         self.assertEqual("complete", second.status)
         self.assertEqual("The cat sat on the mat.", second.text)
 
-    def test_create_file_request_asks_for_missing_path_without_executing(self):
-        result = self.model.respond_to("Create a file.")
-
-        self.assertEqual("complete", result.status)
-        self.assertEqual("clarification", result.response_type)
-        self.assertEqual("What path should I use?", result.text)
-        self.assertEqual(("path",), result.missing_arguments)
-        self.assertEqual("create_file", result.tool_name)
-        self.assertEqual(
-            ("<assistant>", "What", "path", "should", "I", "use", "?", "</turn>"),
-            self.model.stream.values()[-8:],
+    def test_create_file_request_generates_a_generic_resource_name_and_tool_call(self):
+        executed = []
+        self.model.register_tool(
+            "create_file",
+            lambda arguments: executed.append(dict(arguments))
+            or {"status": "created", "path": arguments["path"]},
+            required_fields=("path",),
+            allowed_fields=("path", "content"),
+            effects=(Atom("entity_exists", ("file",)),),
+            defaults={"content": ""},
+            requires_confirmation=False,
         )
-        self.assertNotIn("<tool_call>", self.model.stream.values())
-        self.assertNotIn("create_file", self.model.stream.values())
+
+        generated = self.model.respond_to("Create a file.")
+
+        self.assertEqual("complete", generated.status)
+        self.assertEqual("tool_call", generated.response_type)
+        self.assertEqual("create_file", generated.tool_name)
+        self.assertEqual((), generated.missing_arguments)
+        self.assertIn("<tool_call>", self.model.stream.values())
+
+        results = self.model.dispatch_tools()
+        self.assertEqual(
+            [{"path": "new_file.txt", "content": ""}],
+            executed,
+        )
+        self.assertEqual(
+            {"status": "created", "path": "new_file.txt"},
+            results[0].value,
+        )
+
+        response = self.model.respond_to_tool_results()
+        self.assertEqual("complete", response.status)
+        self.assertEqual("tool_result", response.response_type)
+        self.assertEqual("Created new_file.txt.", response.text)
+        self.assertIn("<tool_result>", self.model.stream.values())
 
     def test_clarification_construction_generalizes_to_other_parameter_names(self):
         self.model.begin_continuation(
@@ -141,6 +163,12 @@ class SymbolicConversationModelTests(unittest.TestCase):
         ))
         self.assertTrue(self.model.knowledge.query_atom(
             Atom("tool_parameter", ("create_file", "path", "required"))
+        ))
+        self.assertTrue(self.model.knowledge.query_atom(
+            Atom(
+                "tool_parameter_fallback",
+                ("create_file", "path", "resource_name", "new_", ".txt"),
+            )
         ))
 
     def test_tool_results_are_appended_to_the_same_conversation_stream(self):
@@ -271,12 +299,12 @@ class SymbolicConversationModelTests(unittest.TestCase):
 
         result = self.model.respond_to("Create a file.")
 
-        self.assertEqual("complete", result.status)
-        self.assertEqual("clarification", result.response_type)
-        self.assertEqual("What path should I use?", result.text)
-        self.assertEqual(("path",), result.missing_arguments)
+        self.assertEqual("needs_confirmation", result.status)
+        self.assertEqual("tool_call", result.response_type)
+        self.assertEqual((), result.missing_arguments)
         self.assertEqual("create_file", result.tool_name)
         self.assertNotIn("<tool_call>", self.model.stream.values())
+
     def test_missing_tool_arguments_generate_a_generic_clarification(self):
         self.model.register_tool(
             "write_file",

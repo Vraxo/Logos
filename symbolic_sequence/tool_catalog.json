@@ -17,7 +17,12 @@
           "path": {
             "type": "string",
             "description": "Workspace-relative path for the new file.",
-            "from_goal": "path"
+            "from_goal": "path",
+            "fallback": {
+              "strategy": "resource_name",
+              "prefix": "new_",
+              "suffix": ".txt"
+            }
           },
           "content": {
             "type": "string",
@@ -30,7 +35,7 @@
         ],
         "additionalProperties": false
       },
-      "requires_confirmation": true
+      "requires_confirmation": false
     },
     {
       "name": "run_command",

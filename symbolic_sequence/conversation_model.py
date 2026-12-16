@@ -274,6 +274,23 @@ class SymbolicConversationModel:
             raise RuntimeError("Finish assistant generation before dispatching tools.")
         return self.tools.dispatch(self.stream)
 
+    def respond_to_tool_results(self) -> ConversationGeneration:
+        """Generate a user-facing response from results appended by the executor."""
+        self._ensure_idle()
+        if "<tool_result>" not in self.stream.values():
+            raise RuntimeError("There are no tool results to respond to.")
+        self._generated = []
+        self._response_type = "tool_result"
+        self._continuation = SymbolicContinuation(
+            Expression("ToolResultResponse"),
+            (),
+            knowledge=self.knowledge,
+            stream=self.stream,
+            rule_provider=self._conversation_rules_for,
+        )
+        self._last_status = "ready"
+        return self.generate_response()
+
     def reset(self) -> None:
         """Clear conversation and mutable reasoning state while preserving tools."""
         self.stream = TokenStream()
@@ -334,6 +351,8 @@ class SymbolicConversationModel:
             return self._clarification_rules_for(expression)
         if expression.name == "ToolUnavailableResponse":
             return self._tool_unavailable_rules_for(expression)
+        if expression.name == "ToolResultResponse":
+            return self._tool_result_rules_for(expression)
         if expression.name == "ToolCallReady":
             return self._tool_call_rules_for(expression)
         if expression != Expression("ConversationResponse"):
@@ -497,6 +516,12 @@ class SymbolicConversationModel:
             defaults = self.knowledge.query_atom(
                 Atom("tool_parameter_default", (tool_name, field_name, "?default"))
             )
+            fallbacks = self.knowledge.query_atom(
+                Atom(
+                    "tool_parameter_fallback",
+                    (tool_name, field_name, "?strategy", "?prefix", "?suffix"),
+                )
+            )
 
             if supplied_values:
                 try:
@@ -510,6 +535,22 @@ class SymbolicConversationModel:
                 except json.JSONDecodeError:
                     self._tool_status = "invalid_arguments"
                     return ()
+            elif fallbacks:
+                strategy = fallbacks[0]["?strategy"]
+                prefix = fallbacks[0]["?prefix"]
+                suffix = fallbacks[0]["?suffix"]
+                if strategy == "resource_name" and goal_arguments:
+                    resource = goal_arguments[-1].casefold()
+                    resource_name = "_".join(
+                        part for part in resource.replace("-", " ").split()
+                        if part.isalnum()
+                    )
+                    if resource_name:
+                        arguments[field_name] = f"{prefix}{resource_name}{suffix}"
+                    elif requirement == "required":
+                        missing.append(field_name)
+                elif requirement == "required":
+                    missing.append(field_name)
             elif requirement == "required":
                 missing.append(field_name)
 
@@ -559,6 +600,42 @@ class SymbolicConversationModel:
                     Terminal(tool_name),
                     Terminal(encoded_payload),
                     Terminal("</tool_call>"),
+                    Terminal("</turn>"),
+                ),
+            ),
+        )
+
+    def _tool_result_rules_for(
+        self,
+        expression: Expression,
+    ) -> tuple[SequenceRewriteRule, ...]:
+        """Realize a completed resource-creation result from structured tool output."""
+        values = self.stream.values()
+        start = max(
+            (index for index, value in enumerate(values) if value == "<tool_result>"),
+            default=-1,
+        )
+        if start < 0 or start + 2 >= len(values):
+            return ()
+        try:
+            result = json.loads(values[start + 2])
+        except json.JSONDecodeError:
+            return ()
+        if (
+            not isinstance(result, Mapping)
+            or result.get("status") != "created"
+            or not isinstance(result.get("path"), str)
+        ):
+            return ()
+        return (
+            SequenceRewriteRule(
+                "report-created-resource",
+                expression,
+                (
+                    Terminal("<assistant>"),
+                    Terminal("Created"),
+                    Terminal(result["path"]),
+                    Terminal("."),
                     Terminal("</turn>"),
                 ),
             ),
@@ -620,6 +697,21 @@ class SymbolicConversationModel:
                     )
                     self.knowledge.add_fact_atom(
                         Atom("tool_parameter_default", (name, field_name, encoded))
+                    )
+                fallback = specification.get("fallback")
+                if fallback is not None:
+                    if not isinstance(fallback, Mapping):
+                        raise ValueError(f"Tool {name} has an invalid fallback for {field_name}.")
+                    strategy = fallback.get("strategy")
+                    prefix = fallback.get("prefix", "")
+                    suffix = fallback.get("suffix", "")
+                    if not all(isinstance(value, str) for value in (strategy, prefix, suffix)):
+                        raise ValueError(f"Tool {name} has an invalid fallback for {field_name}.")
+                    self.knowledge.add_fact_atom(
+                        Atom(
+                            "tool_parameter_fallback",
+                            (name, field_name, strategy, prefix, suffix),
+                        )
                     )
 
     @staticmethod

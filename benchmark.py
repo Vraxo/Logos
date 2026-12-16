@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 
 from chat import _format_continuation, _render_dialogue_plan, _format_generation
@@ -19,6 +20,7 @@ from symbolic_sequence import (
     SymbolicConversationModel,
     SymbolicLanguageContinuation,
 )
+from workspace_tools import register_workspace_tools
 
 
 ROOT = Path(__file__).resolve().parent
@@ -36,9 +38,15 @@ def run_case(case: dict[str, Any]) -> list[str]:
         return [_format_continuation(result)]
 
     if case["mode"] == "goal":
-        result = SymbolicConversationModel().respond_to(case["input"])
-        response = _format_generation(result)
-        return [response] if response else ["(no response)"]
+        with TemporaryDirectory() as workspace:
+            model = SymbolicConversationModel()
+            register_workspace_tools(model, workspace)
+            result = model.respond_to(case["input"])
+            if result.response_type == "tool_call":
+                model.dispatch_tools()
+                result = model.respond_to_tool_results()
+            response = _format_generation(result)
+            return [response] if response else ["(no response)"]
 
     if case["mode"] != "dialogue":
         raise ValueError(f"Unsupported benchmark mode: {case['mode']}")

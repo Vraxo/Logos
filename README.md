@@ -162,6 +162,14 @@ The same engine accepts the shared flat `TokenStream`: a completed user turn is 
 
 This is an intentionally tiny English fragment, not general English competence. It demonstrates the intended architecture: predeclared symbolic knowledge plus general composition and reasoning. Expanding language coverage means adding accurate declarative linguistic/world knowledge and general mechanisms—not learning from conversational examples.
 
+## Sequential tool generation and workspace execution
+
+A natural-language action request is interpreted into a symbolic effect. The shared continuation kernel then emits a complete tool-call sequence, one token at a time. The executor is environmental infrastructure: it validates and runs only a completed call already present in the conversation stream, then appends a structured result to that same stream.
+
+For the deliberately underspecified request `Create a file.`, the `create_file` capability declares a reusable `resource_name` fallback for its required path. The model derives the resource name from the goal and applies the declared naming pattern, producing `new_file.txt`; it does not ask for a filename or use a handler for that exact sentence. The workspace executor creates the file without overwriting an existing file and rejects absolute paths or paths that escape the configured workspace. The generated response is based on the executor's structured result.
+
+The REPL uses the current directory as its workspace. Tests and benchmark runs use isolated temporary directories. This is a narrow action-generation demonstration, not yet a general coding agent: only the registered workspace operation can execute, and broader planning, inspection, and recovery remain future work.
+
 ## Existing components and historical experiments
 
 > The interactive learners, manual relation dialogue, and reference-acquisition experiments below are historical prototypes. They are not part of the target model architecture. The target uses predeclared symbolic language and world knowledge; see [the static symbolic language architecture](LANGUAGE_ACQUISITION.md).

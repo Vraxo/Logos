@@ -1,9 +1,12 @@
 import json
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from benchmark import run_case
 from chat import run_chat
 from symbolic_sequence import DialoguePlanner, SymbolicConversationModel, SymbolicLanguageContinuation
+from workspace_tools import register_workspace_tools
 
 
 class GoalPlanningTests(unittest.TestCase):
@@ -61,37 +64,45 @@ class GoalPlanningTests(unittest.TestCase):
             language.goal_effect_for_meaning(parsed.meanings[0]),
         )
 
-    def test_repl_does_not_select_a_tool_outside_token_generation(self):
+    def test_repl_generates_and_executes_a_default_named_file(self):
         remaining = iter(["Create a file.", ":quit"])
         output = []
 
-        run_chat(lambda _: next(remaining), output.append)
+        with TemporaryDirectory() as workspace:
+            run_chat(lambda _: next(remaining), output.append, workspace=workspace)
 
-        self.assertIn("What path should I use?", output)
+            created_file = Path(workspace) / "new_file.txt"
+            self.assertTrue(created_file.is_file())
+            self.assertEqual("", created_file.read_text(encoding="utf-8"))
+
+        self.assertIn("Created new_file.txt.", output)
         self.assertFalse(any("Operation selected:" in line for line in output))
-        self.assertFalse(any("create_file" in line for line in output))
-        self.assertNotIn("File created.", output)
+        self.assertFalse(any("What path should I use?" in line for line in output))
 
     def test_goal_benchmark_records_the_actual_user_facing_response(self):
         result = run_case({"mode": "goal", "input": "Create a file."})
 
-        self.assertEqual(["What path should I use?"], result)
+        self.assertEqual(["Created new_file.txt."], result)
 
-    def test_create_file_response_is_generated_by_the_shared_token_kernel(self):
-        model = SymbolicConversationModel()
+    def test_file_name_and_tool_call_are_generated_through_the_shared_kernel(self):
+        with TemporaryDirectory() as workspace:
+            model = SymbolicConversationModel()
+            register_workspace_tools(model, workspace)
 
-        result = model.respond_to("Create a file.")
+            tool_call = model.respond_to("Create a file.")
 
-        self.assertEqual("complete", result.status)
-        self.assertEqual("clarification", result.response_type)
-        self.assertEqual("What path should I use?", result.text)
-        self.assertEqual(("path",), result.missing_arguments)
-        self.assertEqual("create_file", result.tool_name)
-        self.assertEqual(
-            ("<assistant>", "What", "path", "should", "I", "use", "?", "</turn>"),
-            tuple(token.value for token in result.generated_tokens),
-        )
-        self.assertNotIn("<tool_call>", model.stream.values())
+            self.assertEqual("complete", tool_call.status)
+            self.assertEqual("tool_call", tool_call.response_type)
+            self.assertEqual("create_file", tool_call.tool_name)
+            self.assertEqual((), tool_call.missing_arguments)
+            self.assertIn("<tool_call>", model.stream.values())
+
+            model.dispatch_tools()
+            response = model.respond_to_tool_results()
+
+            self.assertEqual("complete", response.status)
+            self.assertEqual("Created new_file.txt.", response.text)
+            self.assertTrue((Path(workspace) / "new_file.txt").is_file())
 
 
 if __name__ == "__main__":

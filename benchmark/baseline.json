@@ -5,7 +5,7 @@
       "approved_responses": null,
       "rejected_responses": [],
       "observed_responses": [
-        "What path should I use?"
+        "Created new_file.txt."
       ],
       "observed_history": [
         [
@@ -13,6 +13,9 @@
         ],
         [
           "What path should I use?"
+        ],
+        [
+          "Created new_file.txt."
         ]
       ]
     }
