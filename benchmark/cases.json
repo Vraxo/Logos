@@ -700,6 +700,12 @@
       "category": "parameterized-file-creation",
       "mode": "goal",
       "input": "Create a file named notes.txt containing \"Hello, world!\"."
+    },
+    {
+      "id": "ss-080",
+      "category": "parameterized-file-creation",
+      "mode": "goal",
+      "input": "Create a file named archive/Release-Notes_v2.md containing \"MiXeD case: Keep 100% & punctuation!\"."
     }
   ]
 }
