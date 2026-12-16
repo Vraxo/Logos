@@ -128,11 +128,11 @@ class GoalPlanningTests(unittest.TestCase):
         with TemporaryDirectory() as workspace:
             run_chat(lambda _: next(remaining), output.append, workspace=workspace)
 
-        self.assertIn("0007 <tool_call>", output)
-        self.assertIn('0012 "new_file.txt"', output)
-        self.assertIn("0014 content", output)
-        self.assertIn("0020 <tool_result>", output)
-        self.assertIn("0024 <assistant>", output)
+        self.assertIn("0006 <tool_call>", output)
+        self.assertIn('0011 "new_file.txt"', output)
+        self.assertIn("0013 content", output)
+        self.assertIn("0019 <tool_result>", output)
+        self.assertIn("0023 <assistant>", output)
 
     def test_file_name_and_tool_call_are_generated_through_the_shared_kernel(self):
         with TemporaryDirectory() as workspace:
