@@ -1,3 +1,5 @@
+import csv
+import io
 import json
 import unittest
 from pathlib import Path
@@ -108,13 +110,14 @@ class BenchmarkBaselineTests(unittest.TestCase):
             {event["phase"] for event in record["observed"]["trace"]},
         )
 
-    def test_report_is_a_plain_input_expected_actual_table(self):
+    def test_report_is_a_csv_comparison_with_complete_trace(self):
+        trace = [
+            {"index": 0, "source": "user", "phase": "input", "token": "<user>"},
+            {"index": 1, "source": "model", "phase": "tool_call", "token": "<tool_call>"},
+        ]
         observation = make_observation(
-            ["Created new_file.txt."],
-            [
-                {"index": 0, "source": "user", "phase": "input", "token": "<user>"},
-                {"index": 1, "source": "model", "phase": "tool_call", "token": "<tool_call>"},
-            ],
+            ["Created new_file.txt.\\nSecond line."],
+            trace,
         )
         approved = make_observation(["Created file.txt."], [])
         report = render_report([{
@@ -129,17 +132,19 @@ class BenchmarkBaselineTests(unittest.TestCase):
             "status": "changed",
         }])
 
-        self.assertIn("| Case | Input | Expected output | Actual output | Status |", report)
-        self.assertIn("Create a file.", report)
-        self.assertIn("Created file.txt.", report)
-        self.assertIn("Created new_file.txt.", report)
-        self.assertIn("**CHANGED**", report)
-        self.assertNotIn("<details>", report)
-        self.assertNotIn("Generated and executed token trace", report)
-        self.assertTrue(report.startswith("# Logos capability benchmark\n\n"))
-        self.assertNotIn("\\\\n", report)
+        rows = list(csv.DictReader(io.StringIO(report)))
+        self.assertEqual(1, len(rows))
+        row = rows[0]
+        self.assertEqual("ss-078", row["Case"])
+        self.assertEqual("action-planning", row["Category"])
+        self.assertEqual("goal", row["Mode"])
+        self.assertEqual("Create a file.", row["Input"])
+        self.assertEqual("Created file.txt.", row["Expected output"])
+        self.assertEqual("Created new_file.txt.\\nSecond line.", row["Actual output"])
+        self.assertEqual("CHANGED", row["Status"])
+        self.assertEqual(trace, json.loads(row["Token trace"]))
 
-    def test_report_marks_unapproved_expected_output_explicitly(self):
+    def test_csv_report_preserves_multiline_fields_and_unapproved_output(self):
         report = render_report([{
             "case": {
                 "id": "ss-001",
@@ -147,14 +152,16 @@ class BenchmarkBaselineTests(unittest.TestCase):
                 "mode": "continuation",
                 "prefix": "the cat sat on the",
             },
-            "observation": make_observation(["mat"], []),
+            "observation": make_observation(["mat\\nwith a friend"], []),
             "previous": None,
             "status": "new",
         }])
 
-        self.assertIn("— not approved —", report)
-        self.assertIn(":continue the cat sat on the", report)
-        self.assertIn("| **NEW** |", report)
+        row = next(csv.DictReader(io.StringIO(report)))
+        self.assertEqual(":continue the cat sat on the", row["Input"])
+        self.assertEqual("— not approved —", row["Expected output"])
+        self.assertEqual("mat\\nwith a friend", row["Actual output"])
+        self.assertEqual("NEW", row["Status"])
 
     def test_quick_suite_is_a_small_representative_subset(self):
         path = Path(__file__).resolve().parents[1] / "benchmark" / "cases.json"
