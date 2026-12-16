@@ -39,8 +39,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Run user-facing capability benchmark
-        run: python benchmark.py
+      - name: Run fast representative benchmark on pull requests
+        if: github.event_name == 'pull_request'
+        run: python benchmark.py --quick --workers 2
+      - name: Run full capability benchmark on main and manual runs
+        if: github.event_name != 'pull_request'
+        run: python benchmark.py --workers 4
       - name: Upload capability benchmark report
         uses: actions/upload-artifact@v4
         with:

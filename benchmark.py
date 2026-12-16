@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 import html
 import json
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
@@ -19,6 +21,14 @@ DEFAULT_CASES = ROOT / "benchmark" / "cases.json"
 DEFAULT_BASELINE = ROOT / "benchmark" / "baseline.json"
 DEFAULT_OUTPUT = ROOT / "benchmark" / "results"
 BASELINE_VERSION = 2
+
+# Representative smoke cases spanning continuation, dialogue, unsupported input,
+# world-state reasoning, and an actual tool call. The full suite still runs unchanged.
+QUICK_CASE_IDS = (
+    "ss-001", "ss-003", "ss-009", "ss-012", "ss-016", "ss-025",
+    "ss-031", "ss-040", "ss-041", "ss-044", "ss-057", "ss-061", "ss-078",
+)
+DEFAULT_WORKERS = min(4, os.cpu_count() or 1)
 
 
 def _append_generation_trace(trace, model, start, result, *, input_source="user"):
@@ -407,7 +417,7 @@ def review(results, baseline):
             print("Skipped; review decisions unchanged.")
 
 
-def evaluate(cases_path, baseline_path, output_dir, *, interactive_review):
+def evaluate(cases_path, baseline_path, output_dir, *, interactive_review, quick=False, workers=DEFAULT_WORKERS):
     cases_document = load_json(cases_path, {})
     baseline = migrate_baseline(load_json(
         baseline_path,
@@ -424,9 +434,26 @@ def evaluate(cases_path, baseline_path, output_dir, *, interactive_review):
     ):
         raise ValueError("Invalid benchmark baseline file.")
 
+    cases = cases_document["cases"]
+    if quick:
+        quick_ids = set(QUICK_CASE_IDS)
+        cases = [case for case in cases if case["id"] in quick_ids]
+        missing = quick_ids.difference(case["id"] for case in cases)
+        if missing:
+            raise ValueError(f"Quick benchmark cases are missing: {', '.join(sorted(missing))}")
+    if isinstance(workers, bool) or not isinstance(workers, int) or workers < 1:
+        raise ValueError("Benchmark workers must be a positive integer.")
+
+    # Every case owns its own model and temporary workspace. Separate processes
+    # let independent cases run concurrently without sharing mutable state.
+    if workers == 1 or len(cases) < 2:
+        observations = [run_case_with_trace(case) for case in cases]
+    else:
+        with ProcessPoolExecutor(max_workers=min(workers, len(cases))) as executor:
+            observations = list(executor.map(run_case_with_trace, cases, chunksize=1))
+
     results = []
-    for case in cases_document["cases"]:
-        outputs, trace = run_case_with_trace(case)
+    for case, (outputs, trace) in zip(cases, observations, strict=True):
         observation = make_observation(outputs, trace)
         record = baseline["cases"].setdefault(
             case["id"],
@@ -490,12 +517,22 @@ def main():
     parser.add_argument("--cases", type=Path, default=DEFAULT_CASES)
     parser.add_argument("--baseline", type=Path, default=DEFAULT_BASELINE)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
+    parser.add_argument(
+        "--quick", action="store_true",
+        help="Run the small representative smoke suite instead of all cases.",
+    )
+    parser.add_argument(
+        "--workers", type=int, default=DEFAULT_WORKERS,
+        help=f"Parallel case workers (default: {DEFAULT_WORKERS}; use 1 to disable parallelism).",
+    )
     args = parser.parse_args()
     evaluate(
         args.cases,
         args.baseline,
         args.output_dir,
         interactive_review=args.review,
+        quick=args.quick,
+        workers=args.workers,
     )
     return 0
 
