@@ -1,0 +1,68 @@
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from symbolic_sequence import Atom, SymbolicConversationModel, ToolCallError
+from workspace_tools import register_workspace_tools
+
+
+class WorkspaceToolTests(unittest.TestCase):
+    def _run_create_file(self, model, path, content=""):
+        model.begin_tool_goal(
+            Atom("entity_exists", ("file",)),
+            {"path": path, "content": content},
+        )
+        generated = model.generate_response()
+        self.assertEqual("complete", generated.status)
+        self.assertEqual("tool_call", generated.response_type)
+        return model.dispatch_tools()
+
+    def test_creates_a_relative_file_with_requested_content(self):
+        with TemporaryDirectory() as workspace:
+            model = SymbolicConversationModel()
+            register_workspace_tools(model, workspace)
+
+            results = self._run_create_file(model, "notes/hello.txt", "hello")
+
+            target = Path(workspace) / "notes" / "hello.txt"
+            self.assertTrue(target.is_file())
+            self.assertEqual("hello", target.read_text(encoding="utf-8"))
+            self.assertEqual(
+                {"status": "created", "path": "notes/hello.txt"},
+                results[0].value,
+            )
+
+    def test_rejects_paths_that_escape_the_workspace(self):
+        with TemporaryDirectory() as workspace:
+            model = SymbolicConversationModel()
+            register_workspace_tools(model, workspace)
+            outside = Path(workspace).parent / "outside.txt"
+
+            with self.assertRaises(ToolCallError):
+                self._run_create_file(model, "../outside.txt")
+
+            self.assertFalse(outside.exists())
+
+    def test_rejects_absolute_paths(self):
+        with TemporaryDirectory() as workspace:
+            model = SymbolicConversationModel()
+            register_workspace_tools(model, workspace)
+
+            with self.assertRaises(ToolCallError):
+                self._run_create_file(model, str(Path(workspace) / "outside.txt"))
+
+    def test_does_not_overwrite_an_existing_file(self):
+        with TemporaryDirectory() as workspace:
+            target = Path(workspace) / "existing.txt"
+            target.write_text("keep this", encoding="utf-8")
+            model = SymbolicConversationModel()
+            register_workspace_tools(model, workspace)
+
+            with self.assertRaises(ToolCallError):
+                self._run_create_file(model, "existing.txt", "replace this")
+
+            self.assertEqual("keep this", target.read_text(encoding="utf-8"))
+
+
+if __name__ == "__main__":
+    unittest.main()
