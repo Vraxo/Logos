@@ -319,6 +319,8 @@ def render_raw_trace(trace):
     transcript = ""
     previous = ""
     for item in trace:
+        if item["source"] in {"user", "prompt"}:
+            continue
         token = str(item["token"])
         if not transcript:
             transcript = token
