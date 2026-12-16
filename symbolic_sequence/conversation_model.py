@@ -379,11 +379,15 @@ class SymbolicConversationModel:
 
         if plan.goal is not None:
             goal_atom = self._goal_atom(plan.goal)
-            self._set_goal_arguments({
+            goal_arguments = {
                 key: value
                 for key, value in plan.goal.items()
-                if key != "kind"
-            })
+                if key not in {"kind", "arguments"}
+            }
+            nested_arguments = plan.goal.get("arguments")
+            if isinstance(nested_arguments, Mapping):
+                goal_arguments.update(nested_arguments)
+            self._set_goal_arguments(goal_arguments)
             self._response_type = "tool_call"
             return (
                 SequenceRewriteRule(
