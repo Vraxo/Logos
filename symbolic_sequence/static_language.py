@@ -122,6 +122,7 @@ class SymbolicLanguageContinuation:
         self.knowledge = inference if inference is not None else InferenceEngine()
         productions, _, lexicon = self._read_knowledge(knowledge)
         self._start_symbol = self._require_string(knowledge, "start_symbol")
+        self._capture_rules = knowledge.get("captures", {})
         self._prefix_candidates: tuple[tuple[str, ...], ...] = ()
         self.knowledge.add_fact_atom(Atom("language_start_symbol", (self._start_symbol,)))
 
@@ -1766,10 +1767,43 @@ class SymbolicLanguageContinuation:
             if not productions:
                 if position >= len(tokens):
                     return ()
-                return tuple(
+
+                lexical_entries = tuple(
                     (position + 1, entry)
                     for entry in lexical_for(symbol, tokens[position])
                 )
+                capture = self._capture_rules.get(symbol)
+                if not isinstance(capture, Mapping):
+                    return lexical_entries
+
+                stop_before = capture.get("stop_before", ())
+                if not isinstance(stop_before, list) or not all(
+                    isinstance(value, str) for value in stop_before
+                ):
+                    raise ValueError(f"Invalid capture boundaries for {symbol}.")
+
+                end_position = position
+                while (
+                    end_position < len(tokens)
+                    and tokens[end_position] not in stop_before
+                ):
+                    end_position += 1
+
+                if end_position == position:
+                    return lexical_entries
+
+                field = capture.get("field", "value")
+                if not isinstance(field, str) or not field:
+                    raise ValueError(f"Invalid capture field for {symbol}.")
+
+                value = render(Token(token) for token in tokens[position:end_position])
+                captured = LexicalEntry(
+                    value,
+                    symbol,
+                    {field: value},
+                    continuation=False,
+                )
+                return (*lexical_entries, (end_position, captured))
 
             key = (symbol, position)
             if key in active:
