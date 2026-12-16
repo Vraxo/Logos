@@ -136,6 +136,8 @@ class BenchmarkBaselineTests(unittest.TestCase):
         self.assertIn("**CHANGED**", report)
         self.assertNotIn("<details>", report)
         self.assertNotIn("Generated and executed token trace", report)
+        self.assertTrue(report.startswith("# Logos capability benchmark\n\n"))
+        self.assertNotIn("\\\\n", report)
 
     def test_report_marks_unapproved_expected_output_explicitly(self):
         report = render_report([{
