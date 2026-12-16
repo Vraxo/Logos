@@ -116,7 +116,7 @@ class BenchmarkBaselineTests(unittest.TestCase):
             {"index": 1, "source": "model", "phase": "tool_call", "token": "<tool_call>"},
         ]
         observation = make_observation(
-            ["Created new_file.txt.\\nSecond line."],
+            ["Created new_file.txt.\nSecond line."],
             trace,
         )
         approved = make_observation(["Created file.txt."], [])
@@ -140,7 +140,7 @@ class BenchmarkBaselineTests(unittest.TestCase):
         self.assertEqual("goal", row["Mode"])
         self.assertEqual("Create a file.", row["Input"])
         self.assertEqual("Created file.txt.", row["Expected output"])
-        self.assertEqual("Created new_file.txt.\\nSecond line.", row["Actual output"])
+        self.assertEqual("Created new_file.txt.\nSecond line.", row["Actual output"])
         self.assertEqual("CHANGED", row["Status"])
         self.assertEqual(trace, json.loads(row["Token trace"]))
 
@@ -152,7 +152,7 @@ class BenchmarkBaselineTests(unittest.TestCase):
                 "mode": "continuation",
                 "prefix": "the cat sat on the",
             },
-            "observation": make_observation(["mat\\nwith a friend"], []),
+            "observation": make_observation(["mat\nwith a friend"], []),
             "previous": None,
             "status": "new",
         }])
@@ -160,7 +160,7 @@ class BenchmarkBaselineTests(unittest.TestCase):
         row = next(csv.DictReader(io.StringIO(report)))
         self.assertEqual(":continue the cat sat on the", row["Input"])
         self.assertEqual("— not approved —", row["Expected output"])
-        self.assertEqual("mat\\nwith a friend", row["Actual output"])
+        self.assertEqual("mat\nwith a friend", row["Actual output"])
         self.assertEqual("NEW", row["Status"])
 
     def test_quick_suite_is_a_small_representative_subset(self):
