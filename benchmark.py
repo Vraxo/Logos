@@ -24,11 +24,8 @@ BASELINE_VERSION = 2
 
 # Representative smoke cases spanning continuation, dialogue, unsupported input,
 # world-state reasoning, and an actual tool call. The full suite still runs unchanged.
-QUICK_CASE_IDS = (
-    "ss-001", "ss-003", "ss-009", "ss-012", "ss-016", "ss-025",
-    "ss-031", "ss-040", "ss-041", "ss-044", "ss-057", "ss-061", "ss-078",
-)
-DEFAULT_WORKERS = min(4, os.cpu_count() or 1)
+QUICK_CASE_IDS = ("ss-001", "ss-025", "ss-078")
+DEFAULT_WORKERS = 1
 
 
 def _append_generation_trace(trace, model, start, result, *, input_source="user"):
@@ -517,9 +514,14 @@ def main():
     parser.add_argument("--cases", type=Path, default=DEFAULT_CASES)
     parser.add_argument("--baseline", type=Path, default=DEFAULT_BASELINE)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
-    parser.add_argument(
+    suite = parser.add_mutually_exclusive_group()
+    suite.add_argument(
         "--quick", action="store_true",
-        help="Run the small representative smoke suite instead of all cases.",
+        help="Run the three-case smoke suite (the default).",
+    )
+    suite.add_argument(
+        "--full", action="store_true",
+        help="Run the complete benchmark suite.",
     )
     parser.add_argument(
         "--workers", type=int, default=DEFAULT_WORKERS,
@@ -531,7 +533,7 @@ def main():
         args.baseline,
         args.output_dir,
         interactive_review=args.review,
-        quick=args.quick,
+        quick=not args.full,
         workers=args.workers,
     )
     return 0
