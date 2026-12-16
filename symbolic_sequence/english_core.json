@@ -1602,6 +1602,49 @@
           "child": 2
         }
       }
+    },
+    {
+      "name": "imperative-file-specification-request",
+      "left": "Sentence",
+      "right": [
+        "Verb",
+        "NounPhrase",
+        "NameMarker",
+        "FilePath",
+        "ContentMarker",
+        "Quote",
+        "QuotedValue",
+        "Quote",
+        "DeclarativeEnding"
+      ],
+      "continuation": false,
+      "meaning": {
+        "kind": "action_request",
+        "action": {
+          "kind": "action",
+          "lemma": {
+            "child": 0,
+            "field": "lemma"
+          },
+          "complement": {
+            "kind": "direct_object_with_parameters",
+            "object": {
+              "child": 1
+            },
+            "path": {
+              "child": 3,
+              "field": "value"
+            },
+            "content": {
+              "child": 6,
+              "field": "value"
+            }
+          }
+        },
+        "ending": {
+          "child": 8
+        }
+      }
     }
   ],
   "lexicon": [
@@ -2525,6 +2568,21 @@
         "initial_sound": "consonant"
       },
       "continuation": false
+    },
+    {
+      "word": "named",
+      "category": "NameMarker",
+      "meaning": {}
+    },
+    {
+      "word": "containing",
+      "category": "ContentMarker",
+      "meaning": {}
+    },
+    {
+      "word": "\"",
+      "category": "Quote",
+      "meaning": {}
     }
   ],
   "verb_frames": [
@@ -3093,6 +3151,55 @@
           "slot": "object"
         }
       }
+    },
+    {
+      "verb": "create",
+      "complement_kind": "direct_object_with_parameters",
+      "predicate": "creates",
+      "answer_template": {
+        "kind": "direct_object_with_parameters",
+        "object": {
+          "kind": "entity",
+          "value": {
+            "slot": "object"
+          },
+          "definiteness": {
+            "default": "definite"
+          }
+        },
+        "path": {
+          "slot": "path"
+        },
+        "content": {
+          "slot": "content"
+        }
+      },
+      "goal_effect": {
+        "kind": "entity_exists",
+        "entity": {
+          "slot": "object"
+        },
+        "path": {
+          "slot": "path"
+        },
+        "content": {
+          "slot": "content"
+        }
+      }
     }
-  ]
+  ],
+  "captures": {
+    "FilePath": {
+      "stop_before": [
+        "containing"
+      ],
+      "field": "value"
+    },
+    "QuotedValue": {
+      "stop_before": [
+        "\""
+      ],
+      "field": "value"
+    }
+  }
 }
