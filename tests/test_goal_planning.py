@@ -90,8 +90,7 @@ class GoalPlanningTests(unittest.TestCase):
                 ("user", "input", "<user>"),
                 ("user", "input", "Create"),
                 ("user", "input", "a"),
-                ("user", "input", "file"),
-                ("user", "input", "."),
+                ("user", "input", "file."),
                 ("user", "input", "</turn>"),
                 ("model", "tool_call", "<assistant>"),
                 ("model", "tool_call", "<tool_call>"),
@@ -119,7 +118,7 @@ class GoalPlanningTests(unittest.TestCase):
             ],
             [(event["source"], event["phase"], event["token"]) for event in trace],
         )
-        self.assertEqual(list(range(29)), [event["index"] for event in trace])
+        self.assertEqual(list(range(28)), [event["index"] for event in trace])
 
     def test_repl_stream_command_exposes_generated_tool_call_and_result(self):
         remaining = iter(["Create a file.", ":stream", ":quit"])
