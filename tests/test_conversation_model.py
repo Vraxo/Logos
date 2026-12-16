@@ -262,14 +262,15 @@ class SymbolicConversationModelTests(unittest.TestCase):
             "<assistant>",
             "<tool_call>",
             "write_file",
-            "<tool_argument>",
+            "(",
             "path",
+            "=",
             '"notes with spaces.txt"',
-            "</tool_argument>",
-            "<tool_argument>",
+            ",",
             "content",
+            "=",
             '"hello world"',
-            "</tool_argument>",
+            ")",
             "</tool_call>",
             "</turn>",
         )
@@ -341,8 +342,9 @@ class SymbolicConversationModelTests(unittest.TestCase):
             "<assistant>",
             "<tool_call>",
             "write_file",
-            "<tool_argument>",
+            "(",
             "path",
+            "=",
         )
         for expected in expected_prefix:
             decision = self.model.advance()

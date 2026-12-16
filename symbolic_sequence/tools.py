@@ -248,8 +248,8 @@ class ToolRegistry:
 
         if len(values) == 1:
             arguments: dict[str, object] = {}
-        elif values[1] == "<tool_argument>":
-            arguments = self._parse_sequential_arguments(name, values[1:])
+        elif values[1] == "(":
+            arguments = self._parse_function_arguments(name, values[2:])
         else:
             arguments = self._parse_legacy_arguments(name, values[1:])
 
@@ -274,27 +274,26 @@ class ToolRegistry:
         return ToolResult(name, value)
 
     @staticmethod
-    def _parse_sequential_arguments(
+    def _parse_function_arguments(
         name: str,
         values: list[str],
     ) -> dict[str, object]:
-        """Parse one explicitly delimited key/value pair at a time."""
+        """Parse function-style key/value arguments with JSON scalar values."""
+        if not values or values[-1] != ")":
+            raise ToolCallError(f"Malformed argument list for tool {name}: missing ')'.")
+        entries = values[:-1]
+        if not entries:
+            return {}
+
         arguments: dict[str, object] = {}
         index = 0
-        while index < len(values):
-            if values[index] != "<tool_argument>":
+        while index < len(entries):
+            if index + 2 >= len(entries) or entries[index + 1] != "=":
                 raise ToolCallError(
-                    f"Malformed argument sequence for tool {name}: "
-                    "expected <tool_argument>."
+                    f"Malformed argument list for tool {name}: expected name = value."
                 )
-            if index + 3 >= len(values) or values[index + 3] != "</tool_argument>":
-                raise ToolCallError(
-                    f"Malformed argument sequence for tool {name}: "
-                    "argument is incomplete."
-                )
-
-            field_name = values[index + 1]
-            encoded_value = values[index + 2]
+            field_name = entries[index]
+            encoded_value = entries[index + 2]
             if not field_name:
                 raise ToolCallError(f"Invalid argument name for tool {name}.")
             if field_name in arguments:
@@ -306,7 +305,18 @@ class ToolRegistry:
                     f"Invalid JSON value for {name}.{field_name}."
                 ) from error
 
-            index += 4
+            index += 3
+            if index == len(entries):
+                break
+            if entries[index] != ",":
+                raise ToolCallError(
+                    f"Malformed argument list for tool {name}: expected ','."
+                )
+            index += 1
+            if index == len(entries):
+                raise ToolCallError(
+                    f"Malformed argument list for tool {name}: trailing comma."
+                )
 
         return arguments
 
@@ -315,7 +325,7 @@ class ToolRegistry:
         name: str,
         values: list[str],
     ) -> dict[str, object]:
-        """Accept historical JSON-payload calls while new calls use sequential fields."""
+        """Accept historical JSON-payload calls while new calls use function syntax."""
         try:
             if len(values) == 1 and values[0].startswith("json64_"):
                 encoded = values[0][7:]

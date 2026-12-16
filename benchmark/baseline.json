@@ -67,7 +67,7 @@
             "index": 9,
             "source": "model",
             "phase": "tool_call",
-            "token": "<tool_argument>"
+            "token": "("
           },
           {
             "index": 10,
@@ -79,19 +79,19 @@
             "index": 11,
             "source": "model",
             "phase": "tool_call",
-            "token": "\"new_file.txt\""
+            "token": "="
           },
           {
             "index": 12,
             "source": "model",
             "phase": "tool_call",
-            "token": "</tool_argument>"
+            "token": "\"new_file.txt\""
           },
           {
             "index": 13,
             "source": "model",
             "phase": "tool_call",
-            "token": "<tool_argument>"
+            "token": ","
           },
           {
             "index": 14,
@@ -103,76 +103,82 @@
             "index": 15,
             "source": "model",
             "phase": "tool_call",
-            "token": "\"\""
+            "token": "="
           },
           {
             "index": 16,
             "source": "model",
             "phase": "tool_call",
-            "token": "</tool_argument>"
+            "token": "\"\""
           },
           {
             "index": 17,
             "source": "model",
             "phase": "tool_call",
-            "token": "</tool_call>"
+            "token": ")"
           },
           {
             "index": 18,
             "source": "model",
             "phase": "tool_call",
-            "token": "</turn>"
+            "token": "</tool_call>"
           },
           {
             "index": 19,
-            "source": "executor",
-            "phase": "tool_result",
-            "token": "<tool_result>"
+            "source": "model",
+            "phase": "tool_call",
+            "token": "</turn>"
           },
           {
             "index": 20,
             "source": "executor",
             "phase": "tool_result",
-            "token": "create_file"
+            "token": "<tool_result>"
           },
           {
             "index": 21,
             "source": "executor",
             "phase": "tool_result",
-            "token": "{\"status\":\"created\",\"path\":\"new_file.txt\"}"
+            "token": "create_file"
           },
           {
             "index": 22,
             "source": "executor",
             "phase": "tool_result",
-            "token": "</tool_result>"
+            "token": "{\"status\":\"created\",\"path\":\"new_file.txt\"}"
           },
           {
             "index": 23,
-            "source": "model",
-            "phase": "response",
-            "token": "<assistant>"
+            "source": "executor",
+            "phase": "tool_result",
+            "token": "</tool_result>"
           },
           {
             "index": 24,
             "source": "model",
             "phase": "response",
-            "token": "Created"
+            "token": "<assistant>"
           },
           {
             "index": 25,
             "source": "model",
             "phase": "response",
-            "token": "new_file.txt"
+            "token": "Created"
           },
           {
             "index": 26,
             "source": "model",
             "phase": "response",
-            "token": "."
+            "token": "new_file.txt"
           },
           {
             "index": 27,
+            "source": "model",
+            "phase": "response",
+            "token": "."
+          },
+          {
+            "index": 28,
             "source": "model",
             "phase": "response",
             "token": "</turn>"
@@ -633,6 +639,187 @@
             },
             {
               "index": 27,
+              "source": "model",
+              "phase": "response",
+              "token": "</turn>"
+            }
+          ]
+        },
+        {
+          "responses": [
+            "Created new_file.txt."
+          ],
+          "trace": [
+            {
+              "index": 0,
+              "source": "user",
+              "phase": "input",
+              "token": "<user>"
+            },
+            {
+              "index": 1,
+              "source": "user",
+              "phase": "input",
+              "token": "Create"
+            },
+            {
+              "index": 2,
+              "source": "user",
+              "phase": "input",
+              "token": "a"
+            },
+            {
+              "index": 3,
+              "source": "user",
+              "phase": "input",
+              "token": "file"
+            },
+            {
+              "index": 4,
+              "source": "user",
+              "phase": "input",
+              "token": "."
+            },
+            {
+              "index": 5,
+              "source": "user",
+              "phase": "input",
+              "token": "</turn>"
+            },
+            {
+              "index": 6,
+              "source": "model",
+              "phase": "tool_call",
+              "token": "<assistant>"
+            },
+            {
+              "index": 7,
+              "source": "model",
+              "phase": "tool_call",
+              "token": "<tool_call>"
+            },
+            {
+              "index": 8,
+              "source": "model",
+              "phase": "tool_call",
+              "token": "create_file"
+            },
+            {
+              "index": 9,
+              "source": "model",
+              "phase": "tool_call",
+              "token": "("
+            },
+            {
+              "index": 10,
+              "source": "model",
+              "phase": "tool_call",
+              "token": "path"
+            },
+            {
+              "index": 11,
+              "source": "model",
+              "phase": "tool_call",
+              "token": "="
+            },
+            {
+              "index": 12,
+              "source": "model",
+              "phase": "tool_call",
+              "token": "\"new_file.txt\""
+            },
+            {
+              "index": 13,
+              "source": "model",
+              "phase": "tool_call",
+              "token": ","
+            },
+            {
+              "index": 14,
+              "source": "model",
+              "phase": "tool_call",
+              "token": "content"
+            },
+            {
+              "index": 15,
+              "source": "model",
+              "phase": "tool_call",
+              "token": "="
+            },
+            {
+              "index": 16,
+              "source": "model",
+              "phase": "tool_call",
+              "token": "\"\""
+            },
+            {
+              "index": 17,
+              "source": "model",
+              "phase": "tool_call",
+              "token": ")"
+            },
+            {
+              "index": 18,
+              "source": "model",
+              "phase": "tool_call",
+              "token": "</tool_call>"
+            },
+            {
+              "index": 19,
+              "source": "model",
+              "phase": "tool_call",
+              "token": "</turn>"
+            },
+            {
+              "index": 20,
+              "source": "executor",
+              "phase": "tool_result",
+              "token": "<tool_result>"
+            },
+            {
+              "index": 21,
+              "source": "executor",
+              "phase": "tool_result",
+              "token": "create_file"
+            },
+            {
+              "index": 22,
+              "source": "executor",
+              "phase": "tool_result",
+              "token": "{\"status\":\"created\",\"path\":\"new_file.txt\"}"
+            },
+            {
+              "index": 23,
+              "source": "executor",
+              "phase": "tool_result",
+              "token": "</tool_result>"
+            },
+            {
+              "index": 24,
+              "source": "model",
+              "phase": "response",
+              "token": "<assistant>"
+            },
+            {
+              "index": 25,
+              "source": "model",
+              "phase": "response",
+              "token": "Created"
+            },
+            {
+              "index": 26,
+              "source": "model",
+              "phase": "response",
+              "token": "new_file.txt"
+            },
+            {
+              "index": 27,
+              "source": "model",
+              "phase": "response",
+              "token": "."
+            },
+            {
+              "index": 28,
               "source": "model",
               "phase": "response",
               "token": "</turn>"

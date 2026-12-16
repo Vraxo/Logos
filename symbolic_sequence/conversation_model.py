@@ -552,7 +552,9 @@ class SymbolicConversationModel:
                     Terminal("<assistant>"),
                     Terminal("<tool_call>"),
                     Terminal(tool_name),
+                    Terminal("("),
                     Expression("ToolArgumentSequence", (tool_name, "0", *goal_arguments)),
+                    Terminal(")"),
                     Terminal("</tool_call>"),
                     Terminal("</turn>"),
                 ),
@@ -689,7 +691,7 @@ class SymbolicConversationModel:
         self,
         expression: Expression,
     ) -> tuple[SequenceRewriteRule, ...]:
-        """Expose the next argument as a continuation subgoal, not a prebuilt payload."""
+        """Generate function-style arguments in order through the shared continuation."""
         if len(expression.arguments) < 2:
             return ()
         tool_name, raw_index = expression.arguments[:2]
@@ -709,13 +711,7 @@ class SymbolicConversationModel:
 
         parameters = self._ordered_tool_parameters(tool_name)
         if index >= len(parameters):
-            return (
-                SequenceRewriteRule(
-                    "finish-tool-argument-sequence",
-                    expression,
-                    (),
-                ),
-            )
+            return ()
 
         field_name, requirement = parameters[index]
         if not self._tool_parameter_is_available(tool_name, field_name, goal_arguments):
@@ -735,15 +731,20 @@ class SymbolicConversationModel:
                 ),
             )
 
+        has_previous_argument = any(
+            self._tool_parameter_is_available(tool_name, previous_field, goal_arguments)
+            for previous_field, _ in parameters[:index]
+        )
+        separators = (Terminal(","),) if has_previous_argument else ()
         return (
             SequenceRewriteRule(
-                f"begin-argument-{field_name}",
+                f"generate-function-argument-{field_name}",
                 expression,
                 (
-                    Terminal("<tool_argument>"),
+                    *separators,
                     Expression("ToolArgumentName", (tool_name, str(index), *goal_arguments)),
+                    Terminal("="),
                     Expression("ToolArgumentValue", (tool_name, field_name, *goal_arguments)),
-                    Terminal("</tool_argument>"),
                     Expression(
                         "ToolArgumentSequence",
                         (tool_name, str(index + 1), *goal_arguments),

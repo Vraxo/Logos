@@ -96,14 +96,15 @@ class GoalPlanningTests(unittest.TestCase):
                 ("model", "tool_call", "<assistant>"),
                 ("model", "tool_call", "<tool_call>"),
                 ("model", "tool_call", "create_file"),
-                ("model", "tool_call", "<tool_argument>"),
+                ("model", "tool_call", "("),
                 ("model", "tool_call", "path"),
+                ("model", "tool_call", "="),
                 ("model", "tool_call", '"new_file.txt"'),
-                ("model", "tool_call", "</tool_argument>"),
-                ("model", "tool_call", "<tool_argument>"),
+                ("model", "tool_call", ","),
                 ("model", "tool_call", "content"),
+                ("model", "tool_call", "="),
                 ("model", "tool_call", '""'),
-                ("model", "tool_call", "</tool_argument>"),
+                ("model", "tool_call", ")"),
                 ("model", "tool_call", "</tool_call>"),
                 ("model", "tool_call", "</turn>"),
                 ("executor", "tool_result", "<tool_result>"),
@@ -118,7 +119,7 @@ class GoalPlanningTests(unittest.TestCase):
             ],
             [(event["source"], event["phase"], event["token"]) for event in trace],
         )
-        self.assertEqual(list(range(28)), [event["index"] for event in trace])
+        self.assertEqual(list(range(29)), [event["index"] for event in trace])
 
     def test_repl_stream_command_exposes_generated_tool_call_and_result(self):
         remaining = iter(["Create a file.", ":stream", ":quit"])
@@ -128,10 +129,10 @@ class GoalPlanningTests(unittest.TestCase):
             run_chat(lambda _: next(remaining), output.append, workspace=workspace)
 
         self.assertIn("0007 <tool_call>", output)
-        self.assertIn('0011 "new_file.txt"', output)
+        self.assertIn('0012 "new_file.txt"', output)
         self.assertIn("0014 content", output)
-        self.assertIn("0019 <tool_result>", output)
-        self.assertIn("0023 <assistant>", output)
+        self.assertIn("0020 <tool_result>", output)
+        self.assertIn("0024 <assistant>", output)
 
     def test_file_name_and_tool_call_are_generated_through_the_shared_kernel(self):
         with TemporaryDirectory() as workspace:
