@@ -279,7 +279,7 @@ class SymbolicLanguageContinuation:
         if not isinstance(text, str):
             raise TypeError("Input text must be a string.")
 
-        tokens = self._normalize(text)
+        tokens = tuple(token.value for token in tokenize_text(text))
         if not tokens:
             return LanguageParsingResult("empty")
 
@@ -1757,7 +1757,7 @@ class SymbolicLanguageContinuation:
             if key not in lexical_cache:
                 lexical_cache[key] = self._lexical_entries_for(
                     symbol,
-                    word,
+                    word.casefold(),
                     continuation_only=continuation_only,
                 )
             return lexical_cache[key]
@@ -1785,7 +1785,7 @@ class SymbolicLanguageContinuation:
                 end_position = position
                 while (
                     end_position < len(tokens)
-                    and tokens[end_position] not in stop_before
+                    and tokens[end_position].casefold() not in stop_before
                 ):
                     end_position += 1
 
