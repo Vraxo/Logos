@@ -298,6 +298,31 @@ class SymbolicConversationModelTests(unittest.TestCase):
         )
         self.assertEqual("<tool_result>", self.model.stream.values()[-4])
 
+    def test_incomplete_generated_tool_call_is_never_dispatched(self):
+        executed = []
+        self.model.register_tool(
+            "write_file",
+            lambda arguments: executed.append(dict(arguments)) or {"created": True},
+            required_fields=("path",),
+            allowed_fields=("path",),
+            effects=(Atom("entity_exists", ("file",)),),
+            requires_confirmation=False,
+        )
+        self.model.begin_tool_goal(
+            Atom("entity_exists", ("file",)),
+            {"path": "notes.txt"},
+        )
+
+        result = self.model.generate_response(maximum_tokens=4)
+
+        self.assertEqual("generation_limit", result.status)
+        self.assertEqual("tool_call", result.response_type)
+        self.assertIn("<tool_call>", self.model.stream.values())
+        self.assertNotIn("</tool_call>", self.model.stream.values())
+        self.assertEqual((), self.model.dispatch_tools())
+        self.assertEqual([], executed)
+        self.assertNotIn("<tool_result>", self.model.stream.values())
+
     def test_argument_values_are_predicted_only_after_their_field_names(self):
         self.model.register_tool(
             "write_file",

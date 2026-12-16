@@ -202,7 +202,7 @@ def run_chat(
             else:
                 result = model.respond_to(text)
 
-            if result.response_type == "tool_call":
+            if result.response_type == "tool_call" and result.status == "complete":
                 model.dispatch_tools()
                 result = model.respond_to_tool_results()
 
