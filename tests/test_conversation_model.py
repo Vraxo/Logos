@@ -241,13 +241,13 @@ class SymbolicConversationModelTests(unittest.TestCase):
 
         result = self.model.respond_to("Create a file.")
 
-        self.assertEqual("needs_input", result.status)
+        self.assertEqual("complete", result.status)
+        self.assertEqual("clarification", result.response_type)
+        self.assertEqual("What path should I use?", result.text)
         self.assertEqual(("path",), result.missing_arguments)
         self.assertEqual("create_file", result.tool_name)
-        self.assertEqual((), result.generated_tokens)
         self.assertNotIn("<tool_call>", self.model.stream.values())
-
-    def test_missing_tool_arguments_block_generation_without_partial_markers(self):
+    def test_missing_tool_arguments_generate_a_generic_clarification(self):
         self.model.register_tool(
             "write_file",
             lambda arguments: arguments,
@@ -260,12 +260,11 @@ class SymbolicConversationModelTests(unittest.TestCase):
 
         result = self.model.generate_response()
 
-        self.assertEqual("needs_input", result.status)
+        self.assertEqual("complete", result.status)
+        self.assertEqual("What path should I use?", result.text)
         self.assertEqual(("path",), result.missing_arguments)
         self.assertEqual("write_file", result.tool_name)
-        self.assertEqual((), result.generated_tokens)
-        self.assertNotIn("<assistant>", self.model.stream.values())
-
+        self.assertIn("<assistant>", self.model.stream.values())
     def test_confirmation_requirement_blocks_tool_call_generation(self):
         self.model.register_tool(
             "write_file",

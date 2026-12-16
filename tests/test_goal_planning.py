@@ -3,7 +3,7 @@ import unittest
 
 from benchmark import run_case
 from chat import run_chat
-from symbolic_sequence import DialoguePlanner, SymbolicLanguageContinuation
+from symbolic_sequence import DialoguePlanner, SymbolicConversationModel, SymbolicLanguageContinuation
 
 
 class GoalPlanningTests(unittest.TestCase):
@@ -67,7 +67,7 @@ class GoalPlanningTests(unittest.TestCase):
 
         run_chat(lambda _: next(remaining), output.append)
 
-        self.assertIn("I don't know.", output)
+        self.assertIn("What path should I use?", output)
         self.assertFalse(any("Operation selected:" in line for line in output))
         self.assertFalse(any("create_file" in line for line in output))
         self.assertNotIn("File created.", output)
@@ -75,7 +75,23 @@ class GoalPlanningTests(unittest.TestCase):
     def test_goal_benchmark_records_the_actual_user_facing_response(self):
         result = run_case({"mode": "goal", "input": "Create a file."})
 
-        self.assertEqual(["I don't know."], result)
+        self.assertEqual(["What path should I use?"], result)
+
+    def test_create_file_response_is_generated_by_the_shared_token_kernel(self):
+        model = SymbolicConversationModel()
+
+        result = model.respond_to("Create a file.")
+
+        self.assertEqual("complete", result.status)
+        self.assertEqual("clarification", result.response_type)
+        self.assertEqual("What path should I use?", result.text)
+        self.assertEqual(("path",), result.missing_arguments)
+        self.assertEqual("create_file", result.tool_name)
+        self.assertEqual(
+            ("<assistant>", "What", "path", "should", "I", "use", "?", "</turn>"),
+            tuple(token.value for token in result.generated_tokens),
+        )
+        self.assertNotIn("<tool_call>", model.stream.values())
 
 
 if __name__ == "__main__":

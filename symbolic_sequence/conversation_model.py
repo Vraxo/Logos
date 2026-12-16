@@ -6,6 +6,7 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 import base64
 import json
+from pathlib import Path
 from typing import Any
 
 from .dialogue_planner import DialoguePlan, DialoguePlanner
@@ -18,6 +19,7 @@ from .symbolic_continuation import (
     SequenceRewriteRule,
     SymbolicContinuation,
     Terminal,
+    Variable,
 )
 from .tokens import Token, render, tokenize, tokenize_text
 from .tools import ToolRegistry, ToolResult
@@ -56,6 +58,7 @@ class SymbolicConversationModel:
         self.dialogue = DialoguePlanner(self.language)
         self.tools = ToolRegistry()
         self.tools.bind_knowledge(self.knowledge)
+        self._publish_tool_catalog_capabilities()
         self._continuation: SymbolicContinuation | None = None
         self._tool_status: str | None = None
         self._tool_missing_arguments: tuple[str, ...] = ()
@@ -276,6 +279,7 @@ class SymbolicConversationModel:
         self.stream = TokenStream()
         self.knowledge = InferenceEngine(stream=self.stream)
         self.tools.bind_knowledge(self.knowledge)
+        self._publish_tool_catalog_capabilities()
         self.language = SymbolicLanguageContinuation(
             self._language_knowledge,
             inference=self.knowledge,
@@ -326,6 +330,10 @@ class SymbolicConversationModel:
         """Interpret and expand conversation or tool output in the shared kernel."""
         if expression.name in {"LanguageResponse", "LanguageSymbol"}:
             return self.language.generation_rules_for(expression)
+        if expression.name == "ClarificationResponse":
+            return self._clarification_rules_for(expression)
+        if expression.name == "ToolUnavailableResponse":
+            return self._tool_unavailable_rules_for(expression)
         if expression.name == "ToolCallReady":
             return self._tool_call_rules_for(expression)
         if expression != Expression("ConversationResponse"):
@@ -439,6 +447,12 @@ class SymbolicConversationModel:
         )
         matches = self.knowledge.query_atom(effect_query)
         tool_names = tuple(dict.fromkeys(answer["?tool"] for answer in matches))
+        executable_tools = tuple(
+            name for name in tool_names
+            if self.knowledge.query_atom(Atom("tool_available", (name,)))
+        )
+        if executable_tools:
+            tool_names = executable_tools
         if not tool_names:
             self._tool_status = "no_matching_tool"
             unknown = self.dialogue._unknown_plan(())
@@ -502,7 +516,25 @@ class SymbolicConversationModel:
         if missing:
             self._tool_status = "needs_input"
             self._tool_missing_arguments = tuple(sorted(missing))
-            return ()
+            self._response_type = "clarification"
+            return (
+                SequenceRewriteRule(
+                    "clarify-missing-required-parameter",
+                    expression,
+                    (Expression("ClarificationResponse", (self._tool_missing_arguments[0],)),),
+                ),
+            )
+
+        if not self.knowledge.query_atom(Atom("tool_available", (tool_name,))):
+            self._tool_status = "unavailable"
+            self._response_type = "tool_unavailable"
+            return (
+                SequenceRewriteRule(
+                    "report-unavailable-tool-executor",
+                    expression,
+                    (Expression("ToolUnavailableResponse", (tool_name,)),),
+                ),
+            )
 
         if self.knowledge.query_atom(
             Atom("tool_requires_confirmation", (tool_name, "true"))
@@ -528,6 +560,100 @@ class SymbolicConversationModel:
                     Terminal(encoded_payload),
                     Terminal("</tool_call>"),
                     Terminal("</turn>"),
+                ),
+            ),
+        )
+
+    def _publish_tool_catalog_capabilities(self) -> None:
+        """Publish declared tool effects and schemas as shared symbolic facts."""
+        catalog_path = Path(__file__).with_name("tool_catalog.json")
+        with catalog_path.open("r", encoding="utf-8") as file:
+            catalog = json.load(file)
+
+        if not isinstance(catalog, Mapping) or catalog.get("version") != 1:
+            raise ValueError("Invalid tool capability catalog.")
+        definitions = catalog.get("tools")
+        if not isinstance(definitions, list):
+            raise ValueError("The tool capability catalog must contain a tools array.")
+
+        for definition in definitions:
+            if not isinstance(definition, Mapping):
+                raise ValueError("Tool capability definitions must be mappings.")
+            name = definition.get("name")
+            if not isinstance(name, str) or not name:
+                raise ValueError("Tool capability names must be non-empty strings.")
+
+            for effect in definition.get("effects", ()):
+                if not isinstance(effect, Mapping):
+                    raise ValueError(f"Tool {name} has an invalid effect.")
+                predicate = effect.get("kind")
+                arguments = tuple(value for key, value in effect.items() if key != "kind")
+                if isinstance(predicate, str) and all(isinstance(value, str) for value in arguments):
+                    self.knowledge.add_fact_atom(
+                        Atom("tool_effect", (name, predicate, *arguments))
+                    )
+
+            schema = definition.get("input_schema")
+            if not isinstance(schema, Mapping) or schema.get("type") != "object":
+                raise ValueError(f"Tool {name} has an invalid input schema.")
+            properties = schema.get("properties", {})
+            required = schema.get("required", ())
+            if not isinstance(properties, Mapping) or not isinstance(required, list):
+                raise ValueError(f"Tool {name} has invalid parameter definitions.")
+
+            for field_name, specification in properties.items():
+                if not isinstance(field_name, str) or not isinstance(specification, Mapping):
+                    raise ValueError(f"Tool {name} has an invalid parameter.")
+                requirement = "required" if field_name in required else "optional"
+                self.knowledge.add_fact_atom(
+                    Atom("tool_parameter", (name, field_name, requirement))
+                )
+                source = specification.get("from_goal", field_name)
+                if isinstance(source, str) and source:
+                    self.knowledge.add_fact_atom(
+                        Atom("tool_parameter_source", (name, field_name, source))
+                    )
+                if "default" in specification:
+                    encoded = json.dumps(
+                        specification["default"], ensure_ascii=False,
+                        sort_keys=True, separators=(",", ":"),
+                    )
+                    self.knowledge.add_fact_atom(
+                        Atom("tool_parameter_default", (name, field_name, encoded))
+                    )
+
+    @staticmethod
+    def _clarification_rules_for(expression: Expression) -> tuple[SequenceRewriteRule, ...]:
+        """Realize a generic question for a missing required parameter."""
+        if len(expression.arguments) != 1 or not isinstance(expression.arguments[0], str):
+            return ()
+        field = Variable("field")
+        return (
+            SequenceRewriteRule(
+                "ask-for-required-parameter",
+                Expression("ClarificationResponse", (field,)),
+                (
+                    Terminal("<assistant>"), Terminal("What"), Terminal(field),
+                    Terminal("should"), Terminal("I"), Terminal("use"),
+                    Terminal("?"), Terminal("</turn>"),
+                ),
+            ),
+        )
+
+    @staticmethod
+    def _tool_unavailable_rules_for(expression: Expression) -> tuple[SequenceRewriteRule, ...]:
+        """Explain generically when a declared capability lacks an executor."""
+        if len(expression.arguments) != 1 or not isinstance(expression.arguments[0], str):
+            return ()
+        tool = Variable("tool")
+        return (
+            SequenceRewriteRule(
+                "describe-unavailable-tool",
+                Expression("ToolUnavailableResponse", (tool,)),
+                (
+                    Terminal("<assistant>"), Terminal("That"), Terminal("operation"),
+                    Terminal("is"), Terminal("not"), Terminal("available"),
+                    Terminal("here"), Terminal("."), Terminal("</turn>"),
                 ),
             ),
         )
