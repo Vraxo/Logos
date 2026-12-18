@@ -36,6 +36,9 @@ Each measured run starts with a fresh model and isolated temporary workspace. Wa
 - **Generated tokens:** model-produced trace events; user input and executor events are excluded.
 - **Tokens/second:** generated model tokens divided by end-to-end wall time.
 - **Peak traced memory:** peak Python allocation tracked by `tracemalloc`; this is not total process RSS.
+- **Tracing overhead:** the runner performs a second, instrumented pass and reports its wall-time difference from the uninstrumented timing pass.
+
+Runtime and CPU timings are measured with `tracemalloc` disabled. Memory is measured in a separate, otherwise identical run so allocation tracing does not distort the primary latency figures.
 
 Wall-clock and memory results depend on the machine and runtime environment. Compare runs on the same hardware/software environment where possible. CI performance runs are informational and do not gate capability correctness.
 
