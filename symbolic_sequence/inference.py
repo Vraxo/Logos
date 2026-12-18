@@ -91,10 +91,16 @@ class InferenceEngine:
         self._facts: set[Atom] = set()
         self._facts_by_predicate: dict[str, set[Atom]] = {}
         self._rules: list[Rule] = []
+        self._revision = 0
         self._rule_ids = count()
 
     def add_fact(self, expression: str) -> bool:
         return self.add_fact_atom(parse_atom(expression))
+
+    @property
+    def revision(self) -> int:
+        """Return the version of the fact and rule knowledge store."""
+        return self._revision
 
     def add_fact_atom(self, fact: Atom) -> bool:
         """Store a typed ground atom without restricting its terms to identifiers."""
@@ -105,6 +111,7 @@ class InferenceEngine:
             return False
         self._facts.add(fact)
         self._facts_by_predicate.setdefault(fact.predicate, set()).add(fact)
+        self._revision += 1
         return True
 
     def retract_fact(self, expression: str) -> bool:
@@ -122,6 +129,7 @@ class InferenceEngine:
         predicate_facts.remove(fact)
         if not predicate_facts:
             del self._facts_by_predicate[fact.predicate]
+        self._revision += 1
         return True
 
     def add_rule(self, expression: str) -> bool:
@@ -136,6 +144,7 @@ class InferenceEngine:
         rule = Rule(head, body)
         if rule in self._rules: return False
         self._rules.append(rule)
+        self._revision += 1
         return True
 
     def query(self, expression: str) -> tuple[Substitution, ...]:
