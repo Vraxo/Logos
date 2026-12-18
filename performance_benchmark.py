@@ -64,14 +64,18 @@ def load_scenarios(scenarios_path: Path, cases_path: Path) -> list[dict]:
 
 
 def measure_case(case: dict) -> dict:
-    """Measure one isolated end-to-end run, including model and tool execution."""
-    tracemalloc.start()
+    """Measure runtime without tracing, then measure memory in a separate run."""
     wall_start = time.perf_counter_ns()
     cpu_start = time.process_time_ns()
+    _, trace = run_case_with_trace(case)
+    cpu_ns = time.process_time_ns() - cpu_start
+    wall_ns = time.perf_counter_ns() - wall_start
+
+    tracemalloc.start()
     try:
-        _, trace = run_case_with_trace(case)
-        cpu_ns = time.process_time_ns() - cpu_start
-        wall_ns = time.perf_counter_ns() - wall_start
+        traced_wall_start = time.perf_counter_ns()
+        run_case_with_trace(case)
+        traced_wall_ns = time.perf_counter_ns() - traced_wall_start
         _, peak_bytes = tracemalloc.get_traced_memory()
     finally:
         tracemalloc.stop()
@@ -85,6 +89,10 @@ def measure_case(case: dict) -> dict:
         "generated_tokens": generated_tokens,
         "tokens_per_second": generated_tokens / (wall_ns / 1_000_000_000)
         if wall_ns else 0.0,
+        "traced_wall_time_ms": traced_wall_ns / 1_000_000,
+        "tracing_overhead_percent": (
+            (traced_wall_ns / wall_ns) - 1
+        ) * 100 if wall_ns else 0.0,
         "trace_events": len(trace),
         "peak_traced_memory_bytes": peak_bytes,
     }
@@ -102,6 +110,8 @@ def render_report(results: list[dict]) -> str:
         "Min wall time (ms)",
         "Max wall time (ms)",
         "Median CPU time (ms)",
+        "Median traced wall time (ms)",
+        "Median tracing overhead (%)",
         "Median generated tokens",
         "Median tokens/second",
         "Median peak traced memory (bytes)",
@@ -110,6 +120,8 @@ def render_report(results: list[dict]) -> str:
         runs = item["runs"]
         wall = [run["wall_time_ms"] for run in runs]
         cpu = [run["cpu_time_ms"] for run in runs]
+        traced_wall = [run["traced_wall_time_ms"] for run in runs]
+        tracing_overhead = [run["tracing_overhead_percent"] for run in runs]
         tokens = [run["generated_tokens"] for run in runs]
         throughput = [run["tokens_per_second"] for run in runs]
         memory = [run["peak_traced_memory_bytes"] for run in runs]
@@ -122,6 +134,8 @@ def render_report(results: list[dict]) -> str:
             f"{min(wall):.3f}",
             f"{max(wall):.3f}",
             f"{statistics.median(cpu):.3f}",
+            f"{statistics.median(traced_wall):.3f}",
+            f"{statistics.median(tracing_overhead):.2f}",
             f"{statistics.median(tokens):.1f}",
             f"{statistics.median(throughput):.2f}",
             f"{statistics.median(memory):.0f}",
