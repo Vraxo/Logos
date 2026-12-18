@@ -1,9 +1,6 @@
 name: Logos Performance
 
 on:
-  push:
-    branches:
-      - feature/separate-performance-benchmarks
   workflow_dispatch:
   schedule:
     - cron: "23 4 * * 1"
