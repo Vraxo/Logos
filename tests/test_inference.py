@@ -116,7 +116,7 @@ class InferenceEngineTests(unittest.TestCase):
             ({"?subject": "wall"},),
             self.engine.query_atom(Atom("color", ("?subject", "?value"))),
         )
-        self.assertEqual(3, len(self.engine.facts()))
+        self.assertEqual(2, len(self.engine.facts()))
         self.assertTrue(self.engine.add_fact_atom(first))
         self.assertEqual(3, len(self.engine.facts()))
 
