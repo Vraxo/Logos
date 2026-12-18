@@ -52,6 +52,8 @@ class PerformanceBenchmarkTests(unittest.TestCase):
             "runs": [{
                 "wall_time_ms": 10.0,
                 "cpu_time_ms": 8.0,
+                "traced_wall_time_ms": 12.0,
+                "tracing_overhead_percent": 20.0,
                 "generated_tokens": 12,
                 "tokens_per_second": 1200.0,
                 "peak_traced_memory_bytes": 2048,
@@ -59,6 +61,8 @@ class PerformanceBenchmarkTests(unittest.TestCase):
         }])
         self.assertIn("Median wall time (ms)", report)
         self.assertIn("Median tokens/second", report)
+        self.assertIn("Median traced wall time (ms)", report)
+        self.assertIn("Median tracing overhead (%)", report)
         self.assertNotIn("Expected output", report)
         self.assertNotIn("approved", report.casefold())
 
