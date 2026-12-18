@@ -98,6 +98,28 @@ class InferenceEngineTests(unittest.TestCase):
         self.assertFalse(self.engine.retract_fact_atom(fact))
         self.assertEqual((), self.engine.query_atom(Atom("color", ("box", "?value"))))
 
+    def test_predicate_fact_index_tracks_additions_and_retractions(self):
+        first = Atom("color", ("box", "dark red"))
+        second = Atom("color", ("wall", "blue"))
+        unrelated = Atom("shape", ("box", "square"))
+
+        self.engine.add_fact_atom(first)
+        self.engine.add_fact_atom(second)
+        self.engine.add_fact_atom(unrelated)
+
+        self.assertEqual(
+            ({"?subject": "box"}, {"?subject": "wall"}),
+            self.engine.query_atom(Atom("color", ("?subject", "?value"))),
+        )
+        self.assertTrue(self.engine.retract_fact_atom(first))
+        self.assertEqual(
+            ({"?subject": "wall"},),
+            self.engine.query_atom(Atom("color", ("?subject", "?value"))),
+        )
+        self.assertEqual(3, len(self.engine.facts()))
+        self.assertTrue(self.engine.add_fact_atom(first))
+        self.assertEqual(3, len(self.engine.facts()))
+
     def test_typed_atoms_still_apply_general_inference_rules(self):
         self.engine.add_fact_atom(Atom("parent", ("Mira", "Leo")))
         self.engine.add_fact_atom(Atom("parent", ("Leo", "Ada")))
