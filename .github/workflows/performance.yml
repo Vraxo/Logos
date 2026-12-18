@@ -2,6 +2,9 @@ name: Logos Performance
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/separate-performance-benchmarks
   schedule:
     - cron: "23 4 * * 1"
 
@@ -24,6 +27,8 @@ jobs:
           python-version: "3.12"
       - name: Measure performance workloads
         run: python performance_benchmark.py --repeats 7 --warmups 2
+      - name: Profile short continuation
+        run: python profile_continuation.py --scenario continuation-short
       - name: Upload performance report
         uses: actions/upload-artifact@v4
         with:
@@ -31,4 +36,5 @@ jobs:
           path: |
             benchmark/performance/results/latest.json
             benchmark/performance/results/report.csv
+            benchmark/performance/results/continuation-profile.txt
           if-no-files-found: error
