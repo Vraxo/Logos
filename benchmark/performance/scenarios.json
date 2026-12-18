@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "description": "Repeatable runtime workloads. Each scenario references a capability prompt but has no expected-output or approval state.",
+  "scenarios": [
+    {
+      "id": "continuation-short",
+      "case_id": "ss-001",
+      "description": "Short symbolic sequence continuation."
+    },
+    {
+      "id": "dialogue-multi-turn",
+      "case_id": "ss-025",
+      "description": "Multi-turn dialogue with reference resolution."
+    },
+    {
+      "id": "tool-file-creation",
+      "case_id": "ss-078",
+      "description": "Generated tool call, workspace execution, and follow-up response."
+    }
+  ]
+}

@@ -53,6 +53,34 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
 
         self.assertEqual("true", self.model.evaluate_meanings(parsed.meanings).status)
 
+    def test_cached_grammar_entries_refresh_after_knowledge_changes(self):
+        original = self.model._productions_for_symbol(
+            "Sentence",
+            continuation_only=True,
+        )
+        records = self.model.knowledge.query_atom(
+            Atom("grammar_production", ("Sentence", "?name", "?payload", "true"))
+        )
+        self.assertTrue(records)
+        fact = Atom(
+            "grammar_production",
+            ("Sentence", records[0]["?name"], records[0]["?payload"], "true"),
+        )
+
+        self.assertTrue(self.model.knowledge.retract_fact_atom(fact))
+        updated = self.model._productions_for_symbol(
+            "Sentence",
+            continuation_only=True,
+        )
+        self.assertEqual(len(original) - 1, len(updated))
+
+        self.assertTrue(self.model.knowledge.add_fact_atom(fact))
+        restored = self.model._productions_for_symbol(
+            "Sentence",
+            continuation_only=True,
+        )
+        self.assertEqual(original, restored)
+
     def test_grammar_lexicon_and_verb_frames_are_shared_inference_facts(self):
         self.assertTrue(
             self.model.knowledge.query_atom(
