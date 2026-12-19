@@ -2570,6 +2570,15 @@
       "continuation": false
     },
     {
+      "word": "directory",
+      "category": "Noun",
+      "meaning": {
+        "entity": "directory",
+        "initial_sound": "consonant"
+      },
+      "continuation": false
+    },
+    {
       "word": "named",
       "category": "NameMarker",
       "meaning": {}
