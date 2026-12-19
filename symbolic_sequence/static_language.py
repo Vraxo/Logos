@@ -1777,7 +1777,7 @@ class SymbolicLanguageContinuation:
                     return lexical_entries
 
                 stop_before = capture.get("stop_before", ())
-                stop_before_if_final = capture.get("stop_before_if_final", ())
+                stop_before_if_final = capture.get("stop_before_if_final", [])
                 if (
                     not isinstance(stop_before, list)
                     or not all(isinstance(value, str) for value in stop_before)
