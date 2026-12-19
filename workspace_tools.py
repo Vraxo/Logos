@@ -39,6 +39,32 @@ def register_workspace_tools(
 
         return {"status": "created", "path": relative_path.as_posix()}
 
+    def create_directory(arguments: dict[str, object]) -> dict[str, str]:
+        raw_path = arguments.get("path")
+        if not isinstance(raw_path, str) or not raw_path.strip():
+            raise ValueError("A directory path must be a non-empty string.")
+
+        relative_path = Path(raw_path)
+        if relative_path.is_absolute():
+            raise ValueError("Directory paths must be workspace-relative.")
+        target = (root / relative_path).resolve()
+        try:
+            target.relative_to(root)
+        except ValueError as error:
+            raise ValueError("Directory paths cannot escape the workspace.") from error
+
+        target.mkdir(parents=True, exist_ok=False)
+        return {"status": "created", "path": relative_path.as_posix()}
+
+    model.register_tool(
+        "create_directory",
+        create_directory,
+        required_fields=("path",),
+        allowed_fields=("path",),
+        effects=(Atom("entity_exists", ("directory",)),),
+        requires_confirmation=False,
+    )
+
     model.register_tool(
         "create_file",
         create_file,
