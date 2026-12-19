@@ -81,6 +81,21 @@ class WorkspaceToolTests(unittest.TestCase):
             self.assertEqual({"status": "created", "path": "project"}, executed[0].value)
             self.assertTrue((Path(workspace) / "project").is_dir())
 
+    def test_natural_language_directory_request_generates_and_executes_tool(self):
+        with TemporaryDirectory() as workspace:
+            model = SymbolicConversationModel()
+            register_workspace_tools(model, workspace)
+
+            result = model.respond_to("Create a directory named project.")
+
+            self.assertEqual("complete", result.status)
+            self.assertEqual("tool_call", result.response_type)
+            self.assertEqual("create_directory", result.tool_name)
+            self.assertEqual((), result.missing_arguments)
+            executed = model.dispatch_tools()
+            self.assertEqual({"status": "created", "path": "project"}, executed[0].value)
+            self.assertTrue((Path(workspace) / "project").is_dir())
+
     def test_directory_executor_rejects_paths_outside_workspace(self):
         with TemporaryDirectory() as workspace:
             model = SymbolicConversationModel()
