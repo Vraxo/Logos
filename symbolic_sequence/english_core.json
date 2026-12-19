@@ -3268,7 +3268,9 @@
   "captures": {
     "FilePath": {
       "stop_before": [
-        "containing",
+        "containing"
+      ],
+      "stop_before_if_final": [
         "."
       ],
       "field": "value",
