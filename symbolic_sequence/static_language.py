@@ -1777,16 +1777,23 @@ class SymbolicLanguageContinuation:
                     return lexical_entries
 
                 stop_before = capture.get("stop_before", ())
-                if not isinstance(stop_before, list) or not all(
-                    isinstance(value, str) for value in stop_before
+                stop_before_if_final = capture.get("stop_before_if_final", [])
+                if (
+                    not isinstance(stop_before, list)
+                    or not all(isinstance(value, str) for value in stop_before)
+                    or not isinstance(stop_before_if_final, list)
+                    or not all(isinstance(value, str) for value in stop_before_if_final)
                 ):
                     raise ValueError(f"Invalid capture boundaries for {symbol}.")
 
                 end_position = position
-                while (
-                    end_position < len(tokens)
-                    and tokens[end_position].casefold() not in stop_before
-                ):
+                while end_position < len(tokens):
+                    token = tokens[end_position].casefold()
+                    if token in stop_before or (
+                        token in stop_before_if_final
+                        and end_position == len(tokens) - 1
+                    ):
+                        break
                     end_position += 1
 
                 if end_position == position:
