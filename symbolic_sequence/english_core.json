@@ -1645,6 +1645,41 @@
           "child": 8
         }
       }
+    },
+    {
+      "name": "imperative-directory-specification-request",
+      "left": "Sentence",
+      "right": [
+        "Verb",
+        "NounPhrase",
+        "NameMarker",
+        "FilePath",
+        "DeclarativeEnding"
+      ],
+      "continuation": false,
+      "meaning": {
+        "kind": "action_request",
+        "action": {
+          "kind": "action",
+          "lemma": {
+            "child": 0,
+            "field": "lemma"
+          },
+          "complement": {
+            "kind": "direct_object_with_path",
+            "object": {
+              "child": 1
+            },
+            "path": {
+              "child": 3,
+              "field": "value"
+            }
+          }
+        },
+        "ending": {
+          "child": 4
+        }
+      }
     }
   ],
   "lexicon": [
@@ -3194,6 +3229,38 @@
           },
           "content": {
             "slot": "content"
+          }
+        }
+      }
+    }
+    },
+    {
+      "verb": "create",
+      "complement_kind": "direct_object_with_path",
+      "predicate": "creates",
+      "answer_template": {
+        "kind": "direct_object_with_path",
+        "object": {
+          "kind": "entity",
+          "value": {
+            "slot": "object"
+          },
+          "definiteness": {
+            "default": "definite"
+          }
+        },
+        "path": {
+          "slot": "path"
+        }
+      },
+      "goal_effect": {
+        "kind": "entity_exists",
+        "entity": {
+          "slot": "object"
+        },
+        "arguments": {
+          "path": {
+            "slot": "path"
           }
         }
       }
