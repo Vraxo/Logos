@@ -64,5 +64,40 @@ class WorkspaceToolTests(unittest.TestCase):
             self.assertEqual("keep this", target.read_text(encoding="utf-8"))
 
 
+    def test_named_directory_request_generates_and_executes_directory_tool(self):
+        with TemporaryDirectory() as workspace:
+            model = SymbolicConversationModel()
+            register_workspace_tools(model, workspace)
+            model.begin_tool_goal(
+                Atom("entity_exists", ("directory",)),
+                {"path": "project"},
+            )
+            result = model.generate_response()
+            self.assertEqual("complete", result.status)
+            self.assertEqual("tool_call", result.response_type)
+            self.assertEqual("create_directory", result.tool_name)
+            self.assertEqual((), result.missing_arguments)
+            executed = model.dispatch_tools()
+            self.assertEqual({"status": "created", "path": "project"}, executed[0].value)
+            self.assertTrue((Path(workspace) / "project").is_dir())
+
+    def test_directory_executor_rejects_paths_outside_workspace(self):
+        with TemporaryDirectory() as workspace:
+            model = SymbolicConversationModel()
+            register_workspace_tools(model, workspace)
+            tool = model.tools._tools["create_directory"]
+            with self.assertRaisesRegex(ValueError, "cannot escape the workspace"):
+                tool.handler({"path": "../outside"})
+
+    def test_directory_executor_rejects_existing_directories(self):
+        with TemporaryDirectory() as workspace:
+            model = SymbolicConversationModel()
+            register_workspace_tools(model, workspace)
+            (Path(workspace) / "existing").mkdir()
+            tool = model.tools._tools["create_directory"]
+            with self.assertRaises(FileExistsError):
+                tool.handler({"path": "existing"})
+
+
 if __name__ == "__main__":
     unittest.main()
