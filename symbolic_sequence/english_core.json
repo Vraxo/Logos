@@ -3274,7 +3274,9 @@
       "separator": ""
     },
     "DirectoryPath": {
-      "stop_before": [],
+      "stop_before": [
+        "containing"
+      ],
       "stop_before_if_final": [
         "."
       ],
