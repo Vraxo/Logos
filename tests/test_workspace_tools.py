@@ -33,7 +33,7 @@ class WorkspaceToolTests(unittest.TestCase):
             register_workspace_tools(model, workspace)
             tool = model.tools._tools["create_directory"]
 
-            with self.assertRaisesRegex(ValueError, "workspace-relative"):
+            with self.assertRaisesRegex(ValueError, "cannot escape the workspace"):
                 tool.handler({"path": "../outside"})
 
     def test_directory_executor_rejects_existing_directories(self):
