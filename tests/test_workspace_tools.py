@@ -68,7 +68,11 @@ class WorkspaceToolTests(unittest.TestCase):
         with TemporaryDirectory() as workspace:
             model = SymbolicConversationModel()
             register_workspace_tools(model, workspace)
-            result = model.respond_to("Create a directory named project.")
+            model.begin_tool_goal(
+                Atom("entity_exists", ("directory",)),
+                {"path": "project"},
+            )
+            result = model.generate_response()
             self.assertEqual("complete", result.status)
             self.assertEqual("tool_call", result.response_type)
             self.assertEqual("create_directory", result.tool_name)
