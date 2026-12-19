@@ -48,7 +48,7 @@ class WorkspaceToolTests(unittest.TestCase):
 
 
     def test_named_directory_request_generates_and_executes_directory_tool(self):
-        with TemporaryDirectory() as workspace:
+        with tempfile.TemporaryDirectory() as workspace:
             model = SymbolicConversationModel()
             register_workspace_tools(model, workspace)
 
@@ -68,7 +68,7 @@ class WorkspaceToolTests(unittest.TestCase):
             self.assertTrue((Path(workspace) / "project").is_dir())
 
     def test_directory_executor_rejects_paths_outside_workspace(self):
-        with TemporaryDirectory() as workspace:
+        with tempfile.TemporaryDirectory() as workspace:
             model = SymbolicConversationModel()
             register_workspace_tools(model, workspace)
             tool = model.tools._tools["create_directory"]
@@ -77,7 +77,7 @@ class WorkspaceToolTests(unittest.TestCase):
                 tool.handler({"path": "../outside"})
 
     def test_directory_executor_rejects_existing_directories(self):
-        with TemporaryDirectory() as workspace:
+        with tempfile.TemporaryDirectory() as workspace:
             model = SymbolicConversationModel()
             register_workspace_tools(model, workspace)
             (Path(workspace) / "existing").mkdir()
