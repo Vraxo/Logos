@@ -1653,7 +1653,7 @@
         "Verb",
         "NounPhrase",
         "NameMarker",
-        "FilePath",
+        "DirectoryPath",
         "DeclarativeEnding"
       ],
       "continuation": false,
@@ -3270,6 +3270,10 @@
       "stop_before": [
         "containing"
       ],
+      "field": "value",
+      "separator": ""
+    },
+    "DirectoryPath": {
       "stop_before_if_final": [
         "."
       ],
