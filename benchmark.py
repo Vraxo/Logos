@@ -14,6 +14,7 @@ from typing import Any
 
 from chat import _format_generation
 from symbolic_sequence import SymbolicConversationModel
+from symbolic_sequence.tool_execution import finish_tool_sequence
 from workspace_tools import register_workspace_tools
 
 
@@ -24,7 +25,7 @@ DEFAULT_OUTPUT = ROOT / "benchmark" / "results"
 BASELINE_VERSION = 2
 
 # Minimal smoke cases cover continuation, multi-turn dialogue, and file creation.
-QUICK_CASE_IDS = ("ss-001", "ss-025", "ss-078", "ss-079")
+QUICK_CASE_IDS = ("ss-001", "ss-025", "ss-078", "ss-079", "ss-080")
 DEFAULT_WORKERS = 1
 
 
@@ -69,24 +70,15 @@ def _append_executor_trace(trace, model, start):
 
 
 def _finish_tool_call(model, result, trace):
-    """Execute only a completed model-generated call and resume generation."""
-    if result.response_type != "tool_call" or result.status != "complete":
-        return result
-
-    current = model.stream.values()
-    generated_count = len(result.generated_tokens)
-    generated_values = current[len(current) - generated_count:] if generated_count else ()
-    if "<tool_call>" not in generated_values:
-        return result
-
-    executor_start = len(model.stream)
-    model.dispatch_tools()
-    _append_executor_trace(trace, model, executor_start)
-
-    response_start = len(model.stream)
-    response = model.respond_to_tool_results()
-    _append_generation_trace(trace, model, response_start, response)
-    return response
+    """Execute a generated tool sequence while preserving every stream phase."""
+    return finish_tool_sequence(
+        model,
+        result,
+        after_dispatch=lambda start: _append_executor_trace(trace, model, start),
+        after_generation=lambda start, generated: _append_generation_trace(
+            trace, model, start, generated
+        ),
+    )
 
 
 def run_case_with_trace(case):
