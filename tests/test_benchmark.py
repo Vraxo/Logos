@@ -177,12 +177,12 @@ class BenchmarkBaselineTests(unittest.TestCase):
         self.assertEqual("action-planning", by_id["ss-078"]["category"])
         self.assertEqual("parameterized-file-creation", by_id["ss-079"]["category"])
 
-    def test_initial_suite_has_seventy_nine_unique_cases(self):
+    def test_initial_suite_has_eighty_unique_cases(self):
         path = Path(__file__).resolve().parents[1] / "benchmark" / "cases.json"
         with path.open("r", encoding="utf-8") as file:
             cases = json.load(file)["cases"]
         identifiers = [case["id"] for case in cases]
-        self.assertEqual(79, len(cases))
+        self.assertEqual(80, len(cases))
         self.assertEqual(len(identifiers), len(set(identifiers)))
 
     def test_every_benchmark_mode_returns_a_trace(self):
