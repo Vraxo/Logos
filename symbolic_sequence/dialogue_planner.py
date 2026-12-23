@@ -110,17 +110,8 @@ class DialoguePlanner:
         kind = meaning.get("kind")
 
         if kind == "action_sequence":
-            operands = meaning.get("operands")
-            if not isinstance(operands, list) or not operands:
-                return self._unknown_plan(resolved_meanings)
-            goals = tuple(
-                goal
-                for operand in operands
-                if isinstance(operand, Mapping)
-                for goal in (self._language.goal_effect_for_meaning(operand),)
-                if goal is not None
-            )
-            if len(goals) != len(operands):
+            goals = self._action_sequence_goals(meaning)
+            if goals is None:
                 return self._unknown_plan(resolved_meanings)
             return DialoguePlan("goal_sequence", resolved_meanings, goals=goals)
 
@@ -239,6 +230,32 @@ class DialoguePlanner:
             return plan
 
         return self._unrecognized_plan(resolved_meanings)
+
+    def _action_sequence_goals(
+        self,
+        meaning: Mapping[str, Any],
+    ) -> tuple[Mapping[str, Any], ...] | None:
+        """Flatten a recursively composed action sequence into ordered goals."""
+        operands = meaning.get("operands")
+        if not isinstance(operands, list) or not operands:
+            return None
+
+        goals: list[Mapping[str, Any]] = []
+        for operand in operands:
+            if not isinstance(operand, Mapping):
+                return None
+            if operand.get("kind") == "action_sequence":
+                nested_goals = self._action_sequence_goals(operand)
+                if nested_goals is None:
+                    return None
+                goals.extend(nested_goals)
+                continue
+            goal = self._language.goal_effect_for_meaning(operand)
+            if goal is None:
+                return None
+            goals.append(goal)
+
+        return tuple(goals) if goals else None
 
     def _answer_multi_property_question(
         self,

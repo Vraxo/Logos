@@ -706,6 +706,12 @@
       "category": "sequential-agentic-tool-use",
       "mode": "goal",
       "input": "Create a directory named project, then create a file named README.md inside it containing \"Hello, world!\"."
+    },
+    {
+      "id": "ss-081",
+      "category": "three-step-sequential-agentic-tool-use",
+      "mode": "goal",
+      "input": "Create a directory named project, then create a directory named docs inside it, then create a file named README.md inside it containing \"Hello, world!\"."
     }
   ]
 }
