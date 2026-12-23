@@ -60,6 +60,56 @@
         "additionalProperties": false
       },
       "requires_confirmation": true
+    },
+    {
+      "name": "list_directory",
+      "description": "Inspect the entries in a workspace-relative directory.",
+      "effects": [
+        {
+          "kind": "directory_listed",
+          "entity": "directory"
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Workspace-relative directory path to inspect.",
+            "from_goal": "path"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      },
+      "requires_confirmation": false
+    },
+    {
+      "name": "read_file",
+      "description": "Read a UTF-8 text file from the workspace.",
+      "effects": [
+        {
+          "kind": "file_read",
+          "entity": "file"
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Workspace-relative file path to read.",
+            "from_goal": "path"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      },
+      "requires_confirmation": false
     }
   ]
 }
