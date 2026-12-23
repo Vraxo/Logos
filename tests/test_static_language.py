@@ -26,7 +26,7 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
             'Create a directory named project, then create a file named README.md inside it containing "Hello, world!".'
         )
 
-        self.assertEqual("complete", parsed.status)
+        self.assertEqual("complete", parsed.status, repr(parsed.meanings))
         self.assertEqual(1, len(parsed.meanings))
         meaning = parsed.meanings[0]
         self.assertEqual("action_sequence", meaning["kind"])
