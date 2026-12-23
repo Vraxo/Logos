@@ -1596,9 +1596,6 @@
               "child": 1
             }
           }
-        },
-        "ending": {
-          "child": 2
         }
       }
     },
@@ -1638,9 +1635,6 @@
               "field": "value"
             }
           }
-        },
-        "ending": {
-          "child": 8
         }
       }
     },
@@ -1672,9 +1666,6 @@
               "field": "value"
             }
           }
-        },
-        "ending": {
-          "child": 4
         }
       }
     },
