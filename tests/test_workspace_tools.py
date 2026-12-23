@@ -2,7 +2,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from symbolic_sequence import Atom, SymbolicConversationModel, ToolCallError
+from symbolic_sequence import Atom, SymbolicConversationModel
 from symbolic_sequence.tool_execution import finish_tool_sequence
 from workspace_tools import register_workspace_tools
 
@@ -39,9 +39,10 @@ class WorkspaceToolTests(unittest.TestCase):
             register_workspace_tools(model, workspace)
             outside = Path(workspace).parent / "outside.txt"
 
-            with self.assertRaises(ToolCallError):
-                self._run_create_file(model, "../outside.txt")
+            results = self._run_create_file(model, "../outside.txt")
 
+            self.assertEqual("error", results[0].value["status"])
+            self.assertIn("cannot escape the workspace", results[0].value["error"])
             self.assertFalse(outside.exists())
 
     def test_rejects_absolute_paths(self):
@@ -49,8 +50,10 @@ class WorkspaceToolTests(unittest.TestCase):
             model = SymbolicConversationModel()
             register_workspace_tools(model, workspace)
 
-            with self.assertRaises(ToolCallError):
-                self._run_create_file(model, str(Path(workspace) / "outside.txt"))
+            results = self._run_create_file(model, str(Path(workspace) / "outside.txt"))
+
+            self.assertEqual("error", results[0].value["status"])
+            self.assertIn("workspace-relative", results[0].value["error"])
 
     def test_does_not_overwrite_an_existing_file(self):
         with TemporaryDirectory() as workspace:
@@ -59,9 +62,10 @@ class WorkspaceToolTests(unittest.TestCase):
             model = SymbolicConversationModel()
             register_workspace_tools(model, workspace)
 
-            with self.assertRaises(ToolCallError):
-                self._run_create_file(model, "existing.txt", "replace this")
+            results = self._run_create_file(model, "existing.txt", "replace this")
 
+            self.assertEqual("error", results[0].value["status"])
+            self.assertIn("existing.txt", results[0].value["error"])
             self.assertEqual("keep this", target.read_text(encoding="utf-8"))
 
 
@@ -145,6 +149,27 @@ class WorkspaceToolTests(unittest.TestCase):
             self.assertEqual(3, values.count("<tool_call>"))
             self.assertEqual(3, values.count("<tool_result>"))
             self.assertIn("README.md", result.text)
+
+    def test_failed_first_action_stops_sequence_and_reports_the_error(self):
+        with TemporaryDirectory() as workspace:
+            project = Path(workspace) / "project"
+            project.mkdir()
+            model = SymbolicConversationModel()
+            register_workspace_tools(model, workspace)
+
+            result = model.respond_to(
+                "Create a directory named project, then create a file named README.md inside it."
+            )
+            result = finish_tool_sequence(model, result)
+
+            self.assertEqual("complete", result.status)
+            self.assertEqual("tool_result", result.response_type)
+            self.assertIn("Could not create_directory", result.text)
+            self.assertIn("already exists", result.text)
+            self.assertFalse((project / "README.md").exists())
+            values = model.stream.values()
+            self.assertEqual(1, values.count("<tool_call>"))
+            self.assertEqual(1, values.count("<tool_result>"))
 
     def test_directory_executor_rejects_paths_outside_workspace(self):
         with TemporaryDirectory() as workspace:
