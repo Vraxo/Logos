@@ -13,6 +13,7 @@ from symbolic_sequence import (
     SymbolicLanguageContinuation,
 )
 from symbolic_sequence.tokens import Token, render
+from symbolic_sequence.tool_execution import finish_tool_sequence
 from workspace_tools import register_workspace_tools
 
 
@@ -203,8 +204,7 @@ def run_chat(
                 result = model.respond_to(text)
 
             if result.response_type == "tool_call" and result.status == "complete":
-                model.dispatch_tools()
-                result = model.respond_to_tool_results()
+                result = finish_tool_sequence(model, result)
 
             response = _format_generation(result)
             if response:
