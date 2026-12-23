@@ -288,7 +288,7 @@ class SymbolicLanguageContinuation:
             return LanguageParsingResult("unrecognized")
 
         meanings: list[Mapping[str, Any]] = []
-        supported_kinds = {"clause", "yes_no_question", "wh_question", "logical_compound", "property_conjunction", "yes_no_property_conjunction", "wh_property_conjunction", "confirmation_response", "uncertainty_response", "ambiguity_response", "action_request"}
+        supported_kinds = {"clause", "yes_no_question", "wh_question", "logical_compound", "action_sequence", "property_conjunction", "yes_no_property_conjunction", "wh_property_conjunction", "confirmation_response", "uncertainty_response", "ambiguity_response", "action_request"}
         for node in nodes:
             meaning = self._evaluate(node)
             if not isinstance(meaning, Mapping) or meaning.get("kind") not in supported_kinds:
