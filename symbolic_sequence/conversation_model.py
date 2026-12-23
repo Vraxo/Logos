@@ -67,6 +67,9 @@ class SymbolicConversationModel:
         self._response_type: str | None = None
         self._last_status = "idle"
         self.last_plan: DialoguePlan | None = None
+        self._pending_goals: tuple[Mapping[str, Any], ...] = ()
+        self._pending_goal_index = 0
+        self._last_tool_result: ToolResult | None = None
 
     @property
     def has_continuation(self) -> bool:
@@ -82,6 +85,9 @@ class SymbolicConversationModel:
         """Append a user turn and let the next-token kernel interpret it lazily."""
         self.append_user_turn(text)
         self.last_plan = None
+        self._pending_goals = ()
+        self._pending_goal_index = 0
+        self._last_tool_result = None
         self._generated = []
         self._response_type = None
         self._tool_status = None
@@ -251,6 +257,9 @@ class SymbolicConversationModel:
         if user_text is not None:
             self.append_user_turn(user_text)
 
+        self._pending_goals = ()
+        self._pending_goal_index = 0
+        self._last_tool_result = None
         self._set_goal_arguments({} if arguments is None else arguments)
         self._tool_status = None
         self._tool_missing_arguments = ()
@@ -268,16 +277,68 @@ class SymbolicConversationModel:
         self._last_status = "ready"
 
     def dispatch_tools(self) -> tuple[ToolResult, ...]:
-        """Execute completed calls emitted in assistant turns on the shared stream."""
+        """Execute completed calls and retain the structured result for planning."""
         if self._continuation is not None:
             raise RuntimeError("Finish assistant generation before dispatching tools.")
-        return self.tools.dispatch(self.stream)
+        results = self.tools.dispatch(self.stream)
+        if results:
+            self._last_tool_result = results[-1]
+        return results
+
+    def continue_tool_sequence(self) -> ConversationGeneration | None:
+        """Generate the next planned action using the preceding tool result."""
+        self._ensure_idle()
+        next_index = self._pending_goal_index + 1
+        if next_index >= len(self._pending_goals):
+            return None
+        if self._last_tool_result is None:
+            raise RuntimeError("A sequential action requires a preceding tool result.")
+
+        goal = self._pending_goals[next_index]
+        goal_atom = self._goal_atom(goal)
+        goal_arguments = {
+            key: value
+            for key, value in goal.items()
+            if key not in {"kind", "arguments"}
+        }
+        nested_arguments = goal.get("arguments")
+        if isinstance(nested_arguments, Mapping):
+            nested_arguments = dict(nested_arguments)
+            container = nested_arguments.pop("container", None)
+            if isinstance(container, Mapping) and container.get("kind") == "previous_tool_result":
+                result_value = self._last_tool_result.value
+                base_path = result_value.get("path") if isinstance(result_value, Mapping) else None
+                child_path = nested_arguments.get("path")
+                if not isinstance(base_path, str) or not base_path or not isinstance(child_path, str) or not child_path:
+                    raise RuntimeError("The preceding tool result cannot ground the requested container path.")
+                nested_arguments["path"] = f"{base_path.rstrip('/')}/{child_path.lstrip('/')}"
+            goal_arguments.update(nested_arguments)
+
+        self._pending_goal_index = next_index
+        self._set_goal_arguments(goal_arguments)
+        self._tool_status = None
+        self._tool_missing_arguments = ()
+        self._tool_name = None
+        self._tool_alternatives = ()
+        self._generated = []
+        self._response_type = "tool_call"
+        self._continuation = SymbolicContinuation(
+            Expression("ToolCallReady", (goal_atom.predicate, *goal_atom.arguments)),
+            (),
+            knowledge=self.knowledge,
+            stream=self.stream,
+            rule_provider=self._conversation_rules_for,
+        )
+        self._last_status = "ready"
+        return self.generate_response()
 
     def respond_to_tool_results(self) -> ConversationGeneration:
         """Generate a user-facing response from results appended by the executor."""
         self._ensure_idle()
         if "<tool_result>" not in self.stream.values():
             raise RuntimeError("There are no tool results to respond to.")
+        self._pending_goals = ()
+        self._pending_goal_index = 0
         self._generated = []
         self._response_type = "tool_result"
         self._continuation = SymbolicContinuation(
@@ -306,6 +367,9 @@ class SymbolicConversationModel:
         self._response_type = None
         self._last_status = "idle"
         self.last_plan = None
+        self._pending_goals = ()
+        self._pending_goal_index = 0
+        self._last_tool_result = None
         self._tool_status = None
         self._tool_missing_arguments = ()
         self._tool_name = None
@@ -377,14 +441,19 @@ class SymbolicConversationModel:
                 ),
             )
 
-        if plan.goal is not None:
-            goal_atom = self._goal_atom(plan.goal)
+        goal = plan.goals[0] if plan.goals else plan.goal
+        if goal is not None:
+            if plan.goals:
+                self._pending_goals = plan.goals
+                self._pending_goal_index = 0
+                self._last_tool_result = None
+            goal_atom = self._goal_atom(goal)
             goal_arguments = {
                 key: value
-                for key, value in plan.goal.items()
+                for key, value in goal.items()
                 if key not in {"kind", "arguments"}
             }
-            nested_arguments = plan.goal.get("arguments")
+            nested_arguments = goal.get("arguments")
             if isinstance(nested_arguments, Mapping):
                 goal_arguments.update(nested_arguments)
             self._set_goal_arguments(goal_arguments)

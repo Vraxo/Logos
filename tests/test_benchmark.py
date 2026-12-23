@@ -169,7 +169,7 @@ class BenchmarkBaselineTests(unittest.TestCase):
             cases = json.load(file)["cases"]
         by_id = {case["id"]: case for case in cases}
         self.assertTrue(set(QUICK_CASE_IDS).issubset(by_id))
-        self.assertEqual(4, len(QUICK_CASE_IDS))
+        self.assertEqual(5, len(QUICK_CASE_IDS))
         self.assertLess(len(QUICK_CASE_IDS), len(cases) // 2)
         self.assertIn("continuation", {by_id[item]["mode"] for item in QUICK_CASE_IDS})
         self.assertIn("dialogue", {by_id[item]["mode"] for item in QUICK_CASE_IDS})
@@ -177,12 +177,12 @@ class BenchmarkBaselineTests(unittest.TestCase):
         self.assertEqual("action-planning", by_id["ss-078"]["category"])
         self.assertEqual("parameterized-file-creation", by_id["ss-079"]["category"])
 
-    def test_initial_suite_has_seventy_nine_unique_cases(self):
+    def test_initial_suite_has_eighty_unique_cases(self):
         path = Path(__file__).resolve().parents[1] / "benchmark" / "cases.json"
         with path.open("r", encoding="utf-8") as file:
             cases = json.load(file)["cases"]
         identifiers = [case["id"] for case in cases]
-        self.assertEqual(79, len(cases))
+        self.assertEqual(80, len(cases))
         self.assertEqual(len(identifiers), len(set(identifiers)))
 
     def test_every_benchmark_mode_returns_a_trace(self):
@@ -190,6 +190,7 @@ class BenchmarkBaselineTests(unittest.TestCase):
             {"mode": "continuation", "prefix": "the cat sat"},
             {"mode": "dialogue", "turns": ["The cat sat on the mat."]},
             {"mode": "goal", "input": "Create a file."},
+            {"mode": "goal", "input": 'Create a directory named project, then create a file named README.md inside it containing "Hello, world!".'},
         ]
         for case in cases:
             with self.subTest(mode=case["mode"]):

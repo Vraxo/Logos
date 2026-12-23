@@ -1575,37 +1575,8 @@
       }
     },
     {
-      "name": "imperative-direct-object-request",
-      "left": "Sentence",
-      "right": [
-        "Verb",
-        "NounPhrase",
-        "DeclarativeEnding"
-      ],
-      "continuation": false,
-      "meaning": {
-        "kind": "action_request",
-        "action": {
-          "kind": "action",
-          "lemma": {
-            "child": 0,
-            "field": "lemma"
-          },
-          "complement": {
-            "kind": "direct_object",
-            "object": {
-              "child": 1
-            }
-          }
-        },
-        "ending": {
-          "child": 2
-        }
-      }
-    },
-    {
       "name": "imperative-file-specification-request",
-      "left": "Sentence",
+      "left": "ActionRequest",
       "right": [
         "Verb",
         "NounPhrase",
@@ -1614,8 +1585,7 @@
         "ContentMarker",
         "Quote",
         "QuotedValue",
-        "Quote",
-        "DeclarativeEnding"
+        "Quote"
       ],
       "continuation": false,
       "meaning": {
@@ -1640,21 +1610,17 @@
               "field": "value"
             }
           }
-        },
-        "ending": {
-          "child": 8
         }
       }
     },
     {
       "name": "imperative-directory-specification-request",
-      "left": "Sentence",
+      "left": "ActionRequest",
       "right": [
         "Verb",
         "NounPhrase",
         "NameMarker",
-        "DirectoryPath",
-        "DeclarativeEnding"
+        "DirectoryPath"
       ],
       "continuation": false,
       "meaning": {
@@ -1675,9 +1641,115 @@
               "field": "value"
             }
           }
+        }
+      }
+    },
+    {
+      "name": "imperative-file-in-container-request",
+      "left": "ActionRequest",
+      "right": [
+        "Verb",
+        "NounPhrase",
+        "NameMarker",
+        "FilePath",
+        "Preposition",
+        "Pronoun",
+        "ContentMarker",
+        "Quote",
+        "QuotedValue",
+        "Quote"
+      ],
+      "continuation": false,
+      "meaning": {
+        "kind": "action_request",
+        "action": {
+          "kind": "action",
+          "lemma": {
+            "child": 0,
+            "field": "lemma"
+          },
+          "complement": {
+            "kind": "direct_object_with_path_in_container",
+            "object": {
+              "child": 1
+            },
+            "path": {
+              "child": 3,
+              "field": "value"
+            },
+            "container": {
+              "kind": "previous_tool_result"
+            },
+            "content": {
+              "child": 8,
+              "field": "value"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "single-action-request-sentence",
+      "left": "Sentence",
+      "right": [
+        "ActionRequest",
+        "DeclarativeEnding"
+      ],
+      "continuation": false,
+      "meaning": {
+        "child": 0
+      }
+    },
+    {
+      "name": "sequential-action-request-sentence",
+      "left": "Sentence",
+      "right": [
+        "ActionRequest",
+        "ClauseComma",
+        "ThenWord",
+        "ActionRequest",
+        "DeclarativeEnding"
+      ],
+      "continuation": false,
+      "meaning": {
+        "kind": "action_sequence",
+        "operator": "then",
+        "operands": [
+          {
+            "child": 0
+          },
+          {
+            "child": 3
+          }
+        ]
+      }
+    },
+    {
+      "name": "imperative-direct-object-sentence",
+      "left": "Sentence",
+      "right": [
+        "Verb",
+        "NounPhrase",
+        "DeclarativeEnding"
+      ],
+      "continuation": false,
+      "meaning": {
+        "kind": "action_request",
+        "action": {
+          "kind": "action",
+          "lemma": {
+            "child": 0,
+            "field": "lemma"
+          },
+          "complement": {
+            "kind": "direct_object",
+            "object": {
+              "child": 1
+            }
+          }
         },
         "ending": {
-          "child": 4
+          "child": 2
         }
       }
     }
@@ -3263,19 +3335,66 @@
           }
         }
       }
+    },
+    {
+      "verb": "create",
+      "complement_kind": "direct_object_with_path_in_container",
+      "predicate": "creates",
+      "answer_template": {
+        "kind": "direct_object_with_path_in_container",
+        "object": {
+          "kind": "entity",
+          "value": {
+            "slot": "object"
+          },
+          "definiteness": {
+            "default": "definite"
+          }
+        },
+        "path": {
+          "slot": "path"
+        },
+        "container": {
+          "kind": "previous_tool_result"
+        },
+        "content": {
+          "slot": "content"
+        }
+      },
+      "goal_effect": {
+        "kind": "entity_exists",
+        "entity": {
+          "slot": "object"
+        },
+        "arguments": {
+          "path": {
+            "slot": "path"
+          },
+          "container": {
+            "kind": "previous_tool_result"
+          },
+          "content": {
+            "slot": "content"
+          }
+        }
+      }
     }
   ],
   "captures": {
     "FilePath": {
       "stop_before": [
-        "containing"
+        "containing",
+        "inside",
+        "then"
       ],
       "field": "value",
       "separator": ""
     },
     "DirectoryPath": {
       "stop_before": [
-        "containing"
+        "containing",
+        ",",
+        "then"
       ],
       "stop_before_if_final": [
         "."
