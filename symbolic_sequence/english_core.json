@@ -1614,10 +1614,72 @@
       }
     },
     {
-      "name": "imperative-file-inspection-request",
+      "name": "imperative-directory-specification-request",
       "left": "ActionRequest",
       "right": [
         "Verb",
+        "NounPhrase",
+        "NameMarker",
+        "DirectoryPath"
+      ],
+      "continuation": false,
+      "meaning": {
+        "kind": "action_request",
+        "action": {
+          "kind": "action",
+          "lemma": {
+            "child": 0,
+            "field": "lemma"
+          },
+          "complement": {
+            "kind": "direct_object_with_path",
+            "object": {
+              "child": 1
+            },
+            "path": {
+              "child": 3,
+              "field": "value"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "imperative-directory-list-request",
+      "left": "ActionRequest",
+      "right": [
+        "ListVerb",
+        "NounPhrase",
+        "NameMarker",
+        "DirectoryPath"
+      ],
+      "continuation": false,
+      "meaning": {
+        "kind": "action_request",
+        "action": {
+          "kind": "action",
+          "lemma": {
+            "child": 0,
+            "field": "lemma"
+          },
+          "complement": {
+            "kind": "direct_object_with_path",
+            "object": {
+              "child": 1
+            },
+            "path": {
+              "child": 3,
+              "field": "value"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "imperative-file-inspection-request",
+      "left": "ActionRequest",
+      "right": [
+        "ReadVerb",
         "NounPhrase",
         "NameMarker",
         "FilePath"
@@ -1648,7 +1710,7 @@
       "name": "imperative-file-inspection-in-container-request",
       "left": "ActionRequest",
       "right": [
-        "Verb",
+        "ReadVerb",
         "NounPhrase",
         "NameMarker",
         "FilePath",
@@ -1675,37 +1737,6 @@
             },
             "container": {
               "kind": "previous_tool_result"
-            }
-          }
-        }
-      }
-    },
-    {
-      "name": "imperative-directory-specification-request",
-      "left": "ActionRequest",
-      "right": [
-        "Verb",
-        "NounPhrase",
-        "NameMarker",
-        "DirectoryPath"
-      ],
-      "continuation": false,
-      "meaning": {
-        "kind": "action_request",
-        "action": {
-          "kind": "action",
-          "lemma": {
-            "child": 0,
-            "field": "lemma"
-          },
-          "complement": {
-            "kind": "direct_object_with_path",
-            "object": {
-              "child": 1
-            },
-            "path": {
-              "child": 3,
-              "field": "value"
             }
           }
         }
@@ -2839,7 +2870,7 @@
     },
     {
       "word": "list",
-      "category": "Verb",
+      "category": "ListVerb",
       "meaning": {
         "lemma": "list",
         "tense": "base"
@@ -2848,7 +2879,7 @@
     },
     {
       "word": "read",
-      "category": "Verb",
+      "category": "ReadVerb",
       "meaning": {
         "lemma": "read",
         "tense": "base"
