@@ -1645,6 +1645,42 @@
       }
     },
     {
+      "name": "imperative-directory-in-container-request",
+      "left": "ActionRequest",
+      "right": [
+        "Verb",
+        "NounPhrase",
+        "NameMarker",
+        "DirectoryPath",
+        "Preposition",
+        "Pronoun"
+      ],
+      "continuation": false,
+      "meaning": {
+        "kind": "action_request",
+        "action": {
+          "kind": "action",
+          "lemma": {
+            "child": 0,
+            "field": "lemma"
+          },
+          "complement": {
+            "kind": "direct_object_with_directory_path_in_container",
+            "object": {
+              "child": 1
+            },
+            "path": {
+              "child": 3,
+              "field": "value"
+            },
+            "container": {
+              "kind": "previous_tool_result"
+            }
+          }
+        }
+      }
+    },
+    {
       "name": "imperative-file-in-container-request",
       "left": "ActionRequest",
       "right": [
@@ -1701,14 +1737,48 @@
       }
     },
     {
-      "name": "sequential-action-request-sentence",
+      "name": "sentence-from-action-sequence",
       "left": "Sentence",
+      "right": [
+        "ActionSequence",
+        "DeclarativeEnding"
+      ],
+      "continuation": false,
+      "meaning": {
+        "child": 0
+      }
+    },
+    {
+      "name": "action-sequence-two",
+      "left": "ActionSequence",
       "right": [
         "ActionRequest",
         "ClauseComma",
         "ThenWord",
+        "ActionRequest"
+      ],
+      "continuation": false,
+      "meaning": {
+        "kind": "action_sequence",
+        "operator": "then",
+        "operands": [
+          {
+            "child": 0
+          },
+          {
+            "child": 3
+          }
+        ]
+      }
+    },
+    {
+      "name": "action-sequence-more",
+      "left": "ActionSequence",
+      "right": [
         "ActionRequest",
-        "DeclarativeEnding"
+        "ClauseComma",
+        "ThenWord",
+        "ActionSequence"
       ],
       "continuation": false,
       "meaning": {
@@ -3378,6 +3448,43 @@
           }
         }
       }
+    },
+    {
+      "verb": "create",
+      "complement_kind": "direct_object_with_directory_path_in_container",
+      "predicate": "creates",
+      "answer_template": {
+        "kind": "direct_object_with_directory_path_in_container",
+        "object": {
+          "kind": "entity",
+          "value": {
+            "slot": "object"
+          },
+          "definiteness": {
+            "default": "definite"
+          }
+        },
+        "path": {
+          "slot": "path"
+        },
+        "container": {
+          "kind": "previous_tool_result"
+        }
+      },
+      "goal_effect": {
+        "kind": "entity_exists",
+        "entity": {
+          "slot": "object"
+        },
+        "arguments": {
+          "path": {
+            "slot": "path"
+          },
+          "container": {
+            "kind": "previous_tool_result"
+          }
+        }
+      }
     }
   ],
   "captures": {
@@ -3394,7 +3501,8 @@
       "stop_before": [
         "containing",
         ",",
-        "then"
+        "then",
+        "inside"
       ],
       "stop_before_if_final": [
         "."
