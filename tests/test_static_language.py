@@ -21,9 +21,10 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         self.assertEqual(world["facts"], self.model._load_default_knowledge()["world_facts"])
         self.assertEqual(9, len(world["facts"]))
 
-    def test_then_composes_two_action_requests_in_order(self):
+    def test_then_composes_three_action_requests_recursively_in_order(self):
         parsed = self.model.parse_text(
-            'Create a directory named project, then create a file named README.md inside it containing "Hello, world!".'
+            'Create a directory named project, then create a directory named docs inside it, '
+            'then create a file named README.md inside it containing "Hello, world!".'
         )
 
         self.assertEqual("complete", parsed.status, repr(parsed.meanings))
@@ -33,10 +34,16 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         self.assertEqual("then", meaning["operator"])
         self.assertEqual(2, len(meaning["operands"]))
         self.assertEqual("action_request", meaning["operands"][0]["kind"])
-        self.assertEqual("action_request", meaning["operands"][1]["kind"])
+        nested = meaning["operands"][1]
+        self.assertEqual("action_sequence", nested["kind"])
+        self.assertEqual("action_request", nested["operands"][0]["kind"])
+        self.assertEqual(
+            "direct_object_with_directory_path_in_container",
+            nested["operands"][0]["action"]["complement"]["kind"],
+        )
         self.assertEqual(
             "direct_object_with_path_in_container",
-            meaning["operands"][1]["action"]["complement"]["kind"],
+            nested["operands"][1]["action"]["complement"]["kind"],
         )
 
     def test_world_evidence_is_seeded_into_the_general_inference_engine(self):
