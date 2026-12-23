@@ -129,8 +129,10 @@ class ToolRegistryTests(unittest.TestCase):
             ),
         )
 
-        with self.assertRaises(ToolCallError):
-            self.registry.dispatch(stream)
+        results = self.registry.dispatch(stream)
+
+        self.assertEqual(1, len(results))
+        self.assertEqual("error", results[0].value["status"])
 
     def test_duplicate_sequential_argument_is_rejected(self):
         stream = TokenStream()
@@ -151,8 +153,10 @@ class ToolRegistryTests(unittest.TestCase):
             ),
         )
 
-        with self.assertRaises(ToolCallError):
-            self.registry.dispatch(stream)
+        results = self.registry.dispatch(stream)
+
+        self.assertEqual(1, len(results))
+        self.assertEqual("error", results[0].value["status"])
 
     def test_tool_call_in_user_turn_is_not_executed(self):
         stream = TokenStream()
