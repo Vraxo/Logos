@@ -121,6 +121,31 @@ class WorkspaceToolTests(unittest.TestCase):
             self.assertEqual(2, values.count("<tool_result>"))
             self.assertIn("README.md", result.text)
 
+    def test_three_dependent_actions_use_each_preceding_tool_result(self):
+        with TemporaryDirectory() as workspace:
+            model = SymbolicConversationModel()
+            register_workspace_tools(model, workspace)
+
+            result = model.respond_to(
+                'Create a directory named project, then create a directory named docs inside it, '
+                'then create a file named README.md inside it containing "Hello, world!".'
+            )
+            self.assertEqual("complete", result.status)
+            self.assertEqual("tool_call", result.response_type)
+            self.assertEqual("create_directory", result.tool_name)
+
+            result = finish_tool_sequence(model, result)
+
+            target = Path(workspace) / "project" / "docs" / "README.md"
+            self.assertEqual("complete", result.status)
+            self.assertEqual("tool_result", result.response_type)
+            self.assertTrue(target.is_file())
+            self.assertEqual("Hello, world!", target.read_text(encoding="utf-8"))
+            values = model.stream.values()
+            self.assertEqual(3, values.count("<tool_call>"))
+            self.assertEqual(3, values.count("<tool_result>"))
+            self.assertIn("README.md", result.text)
+
     def test_directory_executor_rejects_paths_outside_workspace(self):
         with TemporaryDirectory() as workspace:
             model = SymbolicConversationModel()
