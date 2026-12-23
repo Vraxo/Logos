@@ -190,6 +190,7 @@ class BenchmarkBaselineTests(unittest.TestCase):
             {"mode": "continuation", "prefix": "the cat sat"},
             {"mode": "dialogue", "turns": ["The cat sat on the mat."]},
             {"mode": "goal", "input": "Create a file."},
+            {"mode": "goal", "input": 'Create a directory named project, then create a file named README.md inside it containing "Hello, world!".'},
         ]
         for case in cases:
             with self.subTest(mode=case["mode"]):
