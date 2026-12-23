@@ -85,6 +85,9 @@ class SymbolicConversationModel:
         """Append a user turn and let the next-token kernel interpret it lazily."""
         self.append_user_turn(text)
         self.last_plan = None
+        self._pending_goals = ()
+        self._pending_goal_index = 0
+        self._last_tool_result = None
         self._generated = []
         self._response_type = None
         self._tool_status = None
