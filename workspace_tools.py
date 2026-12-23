@@ -11,7 +11,7 @@ def register_workspace_tools(
     model: SymbolicConversationModel,
     workspace: Path | str | None = None,
 ) -> None:
-    """Register file operations constrained to one explicit workspace root."""
+    """Register creation and inspection operations constrained to one workspace root."""
     root = Path.cwd() if workspace is None else Path(workspace)
     root.mkdir(parents=True, exist_ok=True)
     root = root.resolve()
