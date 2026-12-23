@@ -165,7 +165,7 @@ class WorkspaceToolTests(unittest.TestCase):
             self.assertEqual("complete", result.status)
             self.assertEqual("tool_result", result.response_type)
             self.assertIn("Could not create_directory", result.text)
-            self.assertIn("already exists", result.text)
+            self.assertIn("File exists", result.text)
             self.assertFalse((project / "README.md").exists())
             values = model.stream.values()
             self.assertEqual(1, values.count("<tool_call>"))
