@@ -269,7 +269,7 @@ class ToolRegistry:
             value = tool.handler(arguments)
             json.dumps(value, ensure_ascii=False)
         except Exception as error:
-            raise ToolCallError(f"Tool {name} failed: {error}") from error
+            return ToolResult(name, {"status": "error", "error": str(error)})
 
         return ToolResult(name, value)
 

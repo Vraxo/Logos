@@ -293,6 +293,11 @@ class SymbolicConversationModel:
             return None
         if self._last_tool_result is None:
             raise RuntimeError("A sequential action requires a preceding tool result.")
+        if (
+            isinstance(self._last_tool_result.value, Mapping)
+            and self._last_tool_result.value.get("status") == "error"
+        ):
+            return None
 
         goal = self._pending_goals[next_index]
         goal_atom = self._goal_atom(goal)
@@ -934,6 +939,27 @@ class SymbolicConversationModel:
             result = json.loads(values[start + 2])
         except json.JSONDecodeError:
             return ()
+        if isinstance(result, Mapping) and result.get("status") == "error":
+            error = result.get("error")
+            if not isinstance(error, str) or not error:
+                error = "the operation could not be completed"
+            tool_name = values[start + 1] if start + 1 < len(values) else "tool"
+            return (
+                SequenceRewriteRule(
+                    "report-tool-failure",
+                    expression,
+                    (
+                        Terminal("<assistant>"),
+                        Terminal("Could"),
+                        Terminal("not"),
+                        Terminal(tool_name),
+                        Terminal(":"),
+                        Terminal(error),
+                        Terminal("."),
+                        Terminal("</turn>"),
+                    ),
+                ),
+            )
         if (
             not isinstance(result, Mapping)
             or result.get("status") != "created"

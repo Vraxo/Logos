@@ -195,6 +195,30 @@ class ToolRegistryTests(unittest.TestCase):
         self.assertEqual(len(first), 1)
         self.assertEqual(second, ())
 
+    def test_handler_failure_is_appended_as_a_structured_tool_result(self):
+        def fail(arguments):
+            raise OSError("workspace is read-only")
+
+        registry = ToolRegistry()
+        registry.register("write", fail)
+        stream = TokenStream()
+        stream.append_turn(
+            "assistant",
+            "<tool_call> write {} </tool_call>",
+        )
+
+        results = registry.dispatch(stream)
+
+        self.assertEqual(1, len(results))
+        self.assertEqual(
+            {"status": "error", "error": "workspace is read-only"},
+            results[0].value,
+        )
+        self.assertEqual(
+            ("<tool_result>", "write", '{"status":"error","error":"workspace is read-only"}', "</tool_result>"),
+            stream.values()[-4:],
+        )
+
     def test_missing_arguments_reject_call(self):
         stream = TokenStream()
         stream.append_turn(
