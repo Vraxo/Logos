@@ -3376,7 +3376,7 @@
             "slot": "path"
           },
           "container": {
-            "slot": "container"
+            "kind": "previous_tool_result"
           },
           "content": {
             "slot": "content"
