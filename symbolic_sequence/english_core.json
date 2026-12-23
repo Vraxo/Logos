@@ -1614,6 +1614,73 @@
       }
     },
     {
+      "name": "imperative-file-inspection-request",
+      "left": "ActionRequest",
+      "right": [
+        "Verb",
+        "NounPhrase",
+        "NameMarker",
+        "FilePath"
+      ],
+      "continuation": false,
+      "meaning": {
+        "kind": "action_request",
+        "action": {
+          "kind": "action",
+          "lemma": {
+            "child": 0,
+            "field": "lemma"
+          },
+          "complement": {
+            "kind": "direct_object_with_path",
+            "object": {
+              "child": 1
+            },
+            "path": {
+              "child": 3,
+              "field": "value"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "imperative-file-inspection-in-container-request",
+      "left": "ActionRequest",
+      "right": [
+        "Verb",
+        "NounPhrase",
+        "NameMarker",
+        "FilePath",
+        "Preposition",
+        "Pronoun"
+      ],
+      "continuation": false,
+      "meaning": {
+        "kind": "action_request",
+        "action": {
+          "kind": "action",
+          "lemma": {
+            "child": 0,
+            "field": "lemma"
+          },
+          "complement": {
+            "kind": "direct_object_with_path_in_container",
+            "object": {
+              "child": 1
+            },
+            "path": {
+              "child": 3,
+              "field": "value"
+            },
+            "container": {
+              "kind": "previous_tool_result"
+            }
+          }
+        }
+      }
+    },
+    {
       "name": "imperative-directory-specification-request",
       "left": "ActionRequest",
       "right": [
@@ -2769,6 +2836,24 @@
       "word": "\"",
       "category": "Quote",
       "meaning": {}
+    },
+    {
+      "word": "list",
+      "category": "Verb",
+      "meaning": {
+        "lemma": "list",
+        "tense": "base"
+      },
+      "continuation": false
+    },
+    {
+      "word": "read",
+      "category": "Verb",
+      "meaning": {
+        "lemma": "read",
+        "tense": "base"
+      },
+      "continuation": false
     }
   ],
   "verb_frames": [
@@ -3476,6 +3561,99 @@
         "entity": {
           "slot": "object"
         },
+        "arguments": {
+          "path": {
+            "slot": "path"
+          },
+          "container": {
+            "kind": "previous_tool_result"
+          }
+        }
+      }
+    },
+    {
+      "verb": "list",
+      "complement_kind": "direct_object_with_path",
+      "predicate": "lists",
+      "answer_template": {
+        "kind": "direct_object_with_path",
+        "object": {
+          "kind": "entity",
+          "value": {
+            "slot": "object"
+          },
+          "definiteness": {
+            "default": "definite"
+          }
+        },
+        "path": {
+          "slot": "path"
+        }
+      },
+      "goal_effect": {
+        "kind": "directory_listed",
+        "entity": "directory",
+        "arguments": {
+          "path": {
+            "slot": "path"
+          }
+        }
+      }
+    },
+    {
+      "verb": "read",
+      "complement_kind": "direct_object_with_path",
+      "predicate": "reads",
+      "answer_template": {
+        "kind": "direct_object_with_path",
+        "object": {
+          "kind": "entity",
+          "value": {
+            "slot": "object"
+          },
+          "definiteness": {
+            "default": "definite"
+          }
+        },
+        "path": {
+          "slot": "path"
+        }
+      },
+      "goal_effect": {
+        "kind": "file_read",
+        "entity": "file",
+        "arguments": {
+          "path": {
+            "slot": "path"
+          }
+        }
+      }
+    },
+    {
+      "verb": "read",
+      "complement_kind": "direct_object_with_path_in_container",
+      "predicate": "reads",
+      "answer_template": {
+        "kind": "direct_object_with_path_in_container",
+        "object": {
+          "kind": "entity",
+          "value": {
+            "slot": "object"
+          },
+          "definiteness": {
+            "default": "definite"
+          }
+        },
+        "path": {
+          "slot": "path"
+        },
+        "container": {
+          "kind": "previous_tool_result"
+        }
+      },
+      "goal_effect": {
+        "kind": "file_read",
+        "entity": "file",
         "arguments": {
           "path": {
             "slot": "path"
