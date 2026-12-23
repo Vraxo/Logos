@@ -169,7 +169,7 @@ class BenchmarkBaselineTests(unittest.TestCase):
             cases = json.load(file)["cases"]
         by_id = {case["id"]: case for case in cases}
         self.assertTrue(set(QUICK_CASE_IDS).issubset(by_id))
-        self.assertEqual(4, len(QUICK_CASE_IDS))
+        self.assertEqual(5, len(QUICK_CASE_IDS))
         self.assertLess(len(QUICK_CASE_IDS), len(cases) // 2)
         self.assertIn("continuation", {by_id[item]["mode"] for item in QUICK_CASE_IDS})
         self.assertIn("dialogue", {by_id[item]["mode"] for item in QUICK_CASE_IDS})
