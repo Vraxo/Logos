@@ -3384,7 +3384,8 @@
     "FilePath": {
       "stop_before": [
         "containing",
-        "inside"
+        "inside",
+        "then"
       ],
       "field": "value",
       "separator": ""
