@@ -3703,6 +3703,9 @@
         "inside",
         "then"
       ],
+      "stop_before_if_final": [
+        "."
+      ],
       "field": "value",
       "separator": ""
     },
