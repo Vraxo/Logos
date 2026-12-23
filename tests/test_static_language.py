@@ -21,6 +21,24 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         self.assertEqual(world["facts"], self.model._load_default_knowledge()["world_facts"])
         self.assertEqual(9, len(world["facts"]))
 
+    def test_then_composes_two_action_requests_in_order(self):
+        parsed = self.model.parse_text(
+            'Create a directory named project, then create a file named README.md inside it containing "Hello, world!".'
+        )
+
+        self.assertEqual("complete", parsed.status)
+        self.assertEqual(1, len(parsed.meanings))
+        meaning = parsed.meanings[0]
+        self.assertEqual("action_sequence", meaning["kind"])
+        self.assertEqual("then", meaning["operator"])
+        self.assertEqual(2, len(meaning["operands"]))
+        self.assertEqual("action_request", meaning["operands"][0]["kind"])
+        self.assertEqual("action_request", meaning["operands"][1]["kind"])
+        self.assertEqual(
+            "direct_object_with_path_in_container",
+            meaning["operands"][1]["action"]["complement"]["kind"],
+        )
+
     def test_world_evidence_is_seeded_into_the_general_inference_engine(self):
         self.assertIsInstance(self.model.knowledge, InferenceEngine)
         self.assertTrue(self.model.knowledge.query("sits_on(cat,mat)"))
