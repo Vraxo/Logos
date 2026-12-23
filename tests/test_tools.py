@@ -1,6 +1,6 @@
 import unittest
 
-from symbolic_sequence import Token, TokenStream, ToolCallError, ToolRegistry
+from symbolic_sequence import Token, TokenStream, ToolRegistry
 
 
 class ToolRegistryTests(unittest.TestCase):
