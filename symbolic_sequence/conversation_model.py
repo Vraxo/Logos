@@ -970,6 +970,30 @@ class SymbolicConversationModel:
                     ),
                 ),
             )
+        if result.get("status") == "read" and isinstance(result.get("content"), str):
+            return (
+                SequenceRewriteRule(
+                    "report-read-file",
+                    expression,
+                    (
+                        Terminal("<assistant>"),
+                        Terminal(result["content"]),
+                        Terminal("</turn>"),
+                    ),
+                ),
+            )
+        if result.get("status") == "listed" and isinstance(result.get("entries"), list):
+            return (
+                SequenceRewriteRule(
+                    "report-directory-listing",
+                    expression,
+                    (
+                        Terminal("<assistant>"),
+                        Terminal(json.dumps(result["entries"], ensure_ascii=False)),
+                        Terminal("</turn>"),
+                    ),
+                ),
+            )
         if result.get("status") != "created" or not isinstance(result.get("path"), str):
             return ()
         return (
