@@ -28,7 +28,7 @@ The performance scenario file references curated capability cases rather than du
 |---|---|---|
 | continuation-short | ss-001 | Short proof-directed continuation |
 | dialogue-multi-turn | ss-025 | Multi-turn dialogue and reference resolution |
-| tool-single-step | ss-078 | Single natural-language goal and tool planning |
+| tool-single-step | ss-079 | Single natural-language goal and tool planning |
 | tool-three-step | ss-081 | Three dependent workspace actions grounded in actual results |
 
 The benchmark is intentionally end-to-end. It includes model setup, reasoning, generated tool calls, workspace execution, and follow-up generation where applicable. Primitive microbenchmarks will be added as the canonical IR and GPU kernels are implemented.
