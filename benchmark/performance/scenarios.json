@@ -20,7 +20,9 @@
     {
       "id": "tool-three-step",
       "case_id": "ss-081",
-      "description": "Three dependent workspace actions grounded in preceding tool results."
+      "description": "Three dependent workspace actions grounded in preceding tool results.",
+      "repeats": 3,
+      "warmups": 1
     }
   ]
 }
