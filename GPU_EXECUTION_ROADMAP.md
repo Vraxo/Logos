@@ -381,7 +381,14 @@ CPU/GPU comparisons must use the same machine, same input, same capability seman
 
 The latest verified performance artifact available when this roadmap was prepared is from **2026-12-18**, workflow run **50243799328**, on benchmark code revision **2c570903fbef69612c54d6ac94d16c8f13acd0b2** in the unmerged performance-benchmark branch. It ran seven measured repetitions after two warmups on GitHub's Ubuntu 26.04 hosted runner with Python 3.12.16.
 
-That is a real, reproducible historical CPU reference, preserved as [raw per-run JSON](benchmark/performance/baselines/cpu-historical-2026-12-18.json) and a [CSV summary](benchmark/performance/baselines/cpu-historical-2026-12-18.csv). It predates the subsequent workspace-inspection and multi-step agentic changes. It must not be presented as a measurement of the current PR #20 code. The current-code baseline is being captured separately by the accompanying performance workflow. The active current-code run is [workflow run 51966314778](https://github.com/Vraxo/Logos/actions/runs/51966314778), measuring three repetitions after one warmup for each workload. Its benchmark revision is `45d87276bba2724310a2bf4d84455e180a508d2e`; the application implementation is based on PR #20 revision `9962ace8939b639e6fe765bdcb23f5da8e800e95`. The artifact has not yet been published, so no current-code timings are claimed here.
+That historical CPU reference is preserved as [raw per-run JSON](benchmark/performance/baselines/cpu-historical-2026-12-18.json) and a [CSV summary](benchmark/performance/baselines/cpu-historical-2026-12-18.csv). It predates the subsequent workspace-inspection and multi-step agentic changes and must not be presented as the current-code baseline.
+
+The current pre-GPU baseline was captured on **2026-12-26** in [workflow run 51966314778](https://github.com/Vraxo/Logos/actions/runs/51966314778). It uses three measured repetitions after one warmup for each workload. The benchmark revision is `45d87276bba2724310a2bf4d84455e180a508d2e`; the application implementation is based on PR #20 revision `9962ace8939b639e6fe765bdcb23f5da8e800e95`.
+
+- [Current raw per-run JSON](benchmark/performance/baselines/cpu-pre-gpu-2026-12-26.json)
+- [Current CSV summary](benchmark/performance/baselines/cpu-pre-gpu-2026-12-26.csv)
+
+**Environment:** GitHub-hosted Azure Linux runner, Python 3.12.16, AMD EPYC 9V45 96-Core Processor, 4 logical CPUs allocated. Backend: `cpu-python`. No NVIDIA device was visible. These figures characterize this hosted CPU reference, not the user's desktop and not a GPU backend.
 
 | Workload | Capability case | Median wall ms | P95 wall ms | Median CPU ms | Generated tokens | Tokens/s | Peak traced Python bytes |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -389,12 +396,23 @@ That is a real, reproducible historical CPU reference, preserved as [raw per-run
 | Multi-turn dialogue | ss-025 | 37.945 | 38.991 | 37.939 | 9 | 237.19 | 310,646 |
 | Tool file creation | ss-078 | 20.319 | 21.436 | 20.307 | 19 | 935.08 | 318,390 |
 
+### Current pre-GPU baseline — 2026-12-26
+
+| Workload | Capability case | Median wall ms | P95 wall ms | Median CPU ms | Generated tokens | Tokens/s | Peak traced Python bytes |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Short continuation | ss-001 | 5,377.604 | 5,580.426 | 5,376.785 | 3 | 0.56 | 1,147,246 |
+| Multi-turn dialogue | ss-025 | 76.015 | 76.369 | 76.008 | 9 | 118.40 | 411,825 |
+| Single-step file creation | ss-079 | 30.348 | 30.738 | 30.345 | 20 | 659.01 | 351,811 |
+| Three-step agentic workflow | ss-081 | 44.055 | 45.323 | 44.034 | 40 | 907.97 | 354,227 |
+
 Interpretation:
 - CPU time is approximately equal to wall time in this hosted-runner snapshot, consistent with a mostly single-process CPU workload.
 - Python traced memory is not process RSS and does not include native allocations or GPU memory.
 - The three workloads have very different costs; do not combine them into one average.
-- These numbers are a historical comparison point, not a performance claim about the current code or a prediction of GPU speedup.
-- The companion baseline will include the current multi-step agentic workload so that later GPU comparisons cover the newer capability.
+- These historical and current snapshots are not a controlled CPU-vs-CPU regression comparison: the code revision and runner environment differ. The `ss-001` prefix is the same in both revisions, but its median changed from about 105 ms to about 5.38 s. Treat that as a substantial profiling signal, not proof of a 51× code regression; CPU allocation/model metadata was not captured in the older run.
+- The old `ss-078` file-creation case is no longer equivalent to current `ss-079`; current `ss-079` is a fully parameterized file creation, while the old case was the underspecified `Create a file.` goal.
+- The current snapshot is the pre-GPU baseline for the newer inspection/tool workflow. It includes the three-step agentic case `ss-081`, so future backends can be compared on the same application behavior.
+- The hosted CI CPU numbers must not be compared directly with a GPU measurement from different hardware. Run both CPU and GPU backends on the same machine for speedup claims.
 
 ## Engineering rules
 
