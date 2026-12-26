@@ -1,0 +1,4 @@
+Scenario,Capability case,Runs,Median wall time (ms),P95 wall time (ms),Min wall time (ms),Max wall time (ms),Median CPU time (ms),Median traced wall time (ms),Median tracing overhead (%),Median generated tokens,Median tokens/second,Median peak traced memory (bytes)
+continuation-short,ss-001,7,105.068,106.767,103.760,106.767,105.053,950.383,799.47,3.0,28.55,357756
+dialogue-multi-turn,ss-025,7,37.945,38.991,37.620,38.991,37.939,225.333,495.63,9.0,237.19,310646
+tool-file-creation,ss-078,7,20.319,21.436,20.055,21.436,20.307,101.578,399.21,19.0,935.08,318390
