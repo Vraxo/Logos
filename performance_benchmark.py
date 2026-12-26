@@ -242,13 +242,20 @@ def run_performance(
     results = []
     for scenario in scenarios:
         case = scenario["case"]
-        for _ in range(warmups):
+        scenario_repeats = scenario.get("repeats", repeats)
+        scenario_warmups = scenario.get("warmups", warmups)
+        if isinstance(scenario_repeats, bool) or not isinstance(scenario_repeats, int) or scenario_repeats < 1:
+            raise ValueError(f"Invalid repeat count for scenario {scenario['id']}.")
+        if isinstance(scenario_warmups, bool) or not isinstance(scenario_warmups, int) or scenario_warmups < 0:
+            raise ValueError(f"Invalid warmup count for scenario {scenario['id']}.")
+        for _ in range(scenario_warmups):
             measure_case(case)
-        runs = [measure_case(case) for _ in range(repeats)]
+        runs = [measure_case(case) for _ in range(scenario_repeats)]
         results.append({
             "id": scenario["id"],
             "case_id": scenario["case_id"],
             "description": scenario.get("description", ""),
+            "warmups": scenario_warmups,
             "runs": runs,
         })
 
