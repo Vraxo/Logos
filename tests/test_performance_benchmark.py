@@ -36,6 +36,8 @@ class PerformanceBenchmarkTests(unittest.TestCase):
             ["ss-001", "ss-025", "ss-079", "ss-081"],
             [scenario["case"]["id"] for scenario in scenarios],
         )
+        self.assertEqual(3, scenarios[3]["repeats"])
+        self.assertEqual(1, scenarios[3]["warmups"])
 
     def test_unknown_case_reference_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
