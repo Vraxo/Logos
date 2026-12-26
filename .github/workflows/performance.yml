@@ -19,7 +19,7 @@ permissions:
 
 concurrency:
   group: logos-performance-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   performance:
