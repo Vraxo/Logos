@@ -379,7 +379,7 @@ CPU/GPU comparisons must use the same machine, same input, same capability seman
 
 ## Current baseline status
 
-The latest verified performance artifact available when this roadmap was prepared is from **2026-12-18**, workflow run **50243799328**, on benchmark code revision **2c570903fbef69612c54d6ac94d16c8f13acd0b2** in the unmerged performance-benchmark branch. It ran seven measured repetitions after two warmups on GitHub's Ubuntu 26.04 hosted runner with Python 3.12.16.
+The earlier historical comparison snapshot is from **2026-12-18**, workflow run **50243799328**, on benchmark code revision **2c570903fbef69612c54d6ac94d16c8f13acd0b2** in the unmerged performance-benchmark branch. It ran seven measured repetitions after two warmups on GitHub's Ubuntu 26.04 hosted runner with Python 3.12.16.
 
 That historical CPU reference is preserved as [raw per-run JSON](benchmark/performance/baselines/cpu-historical-2026-12-18.json) and a [CSV summary](benchmark/performance/baselines/cpu-historical-2026-12-18.csv). It predates the subsequent workspace-inspection and multi-step agentic changes and must not be presented as the current-code baseline.
 
@@ -394,7 +394,7 @@ The current pre-GPU baseline was captured on **2026-12-26** in [workflow run 519
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Short continuation | ss-001 | 105.068 | 106.767 | 105.053 | 3 | 28.55 | 357,756 |
 | Multi-turn dialogue | ss-025 | 37.945 | 38.991 | 37.939 | 9 | 237.19 | 310,646 |
-| Tool file creation | ss-078 | 20.319 | 21.436 | 20.307 | 19 | 935.08 | 318,390 |
+| Underspecified file goal | ss-078 | 20.319 | 21.436 | 20.307 | 19 | 935.08 | 318,390 |
 
 ### Current pre-GPU baseline — 2026-12-26
 
