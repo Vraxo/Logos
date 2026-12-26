@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "description": "Performance-only workloads referencing curated capability prompts. They do not carry expected outputs or approval state.",
+  "scenarios": [
+    {
+      "id": "continuation-short",
+      "case_id": "ss-001",
+      "description": "Short proof-directed continuation."
+    },
+    {
+      "id": "dialogue-multi-turn",
+      "case_id": "ss-025",
+      "description": "Multi-turn dialogue with reference resolution."
+    },
+    {
+      "id": "tool-single-step",
+      "case_id": "ss-079",
+      "description": "Parameterized single-step workspace file creation."
+    },
+    {
+      "id": "tool-three-step",
+      "case_id": "ss-081",
+      "description": "Three dependent workspace actions grounded in preceding tool results.",
+      "repeats": 3,
+      "warmups": 1
+    }
+  ]
+}

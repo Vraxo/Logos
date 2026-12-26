@@ -11,6 +11,13 @@ python -m unittest discover -s tests -v
 python chat.py
 ~~~
 
+## Execution scalability
+
+The current implementation is a CPU reference prototype. The planned execution architecture is GPU-first: symbolic semantics remain backend-independent, while facts, rules, substitutions, active derivations, and proof state move toward compact device-resident representations. This is a roadmap, not a claim that GPU execution already exists.
+
+- [GPU execution architecture and phased migration roadmap](GPU_EXECUTION_ROADMAP.md)
+- [Repeatable runtime performance benchmarks and comparison rules](PERFORMANCE.md)
+
 ## Proof-directed symbolic continuation
 
 The new `SymbolicContinuation` kernel expands an explicit symbolic goal one terminal at a time. Rewrite rules use unification and may require premises to be proved by the existing `InferenceEngine`. A token is emitted only when all successful derivations agree; ambiguity, missing proof, and search limits are reported rather than guessed.
