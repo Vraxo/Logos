@@ -381,7 +381,7 @@ CPU/GPU comparisons must use the same machine, same input, same capability seman
 
 The latest verified performance artifact available when this roadmap was prepared is from **2026-12-18**, workflow run **50243799328**, on benchmark code revision **2c570903fbef69612c54d6ac94d16c8f13acd0b2** in the unmerged performance-benchmark branch. It ran seven measured repetitions after two warmups on GitHub's Ubuntu 26.04 hosted runner with Python 3.12.16.
 
-That is a real, reproducible historical CPU reference, but it predates the subsequent workspace-inspection and multi-step agentic changes. It must not be presented as a measurement of the current PR #20 code. The current-code baseline is being captured separately by the accompanying performance workflow and will be committed with its exact run/commit metadata.
+That is a real, reproducible historical CPU reference, but it predates the subsequent workspace-inspection and multi-step agentic changes. It must not be presented as a measurement of the current PR #20 code. The current-code baseline is being captured separately by the accompanying performance workflow. The active current-code run is [workflow run 51966314778](https://github.com/Vraxo/Logos/actions/runs/51966314778), measuring three repetitions after one warmup for each workload. Its benchmark revision is `45d87276bba2724310a2bf4d84455e180a508d2e`; the application implementation is based on PR #20 revision `9962ace8939b639e6fe765bdcb23f5da8e800e95`. The artifact has not yet been published, so no current-code timings are claimed here.
 
 | Workload | Capability case | Median wall ms | P95 wall ms | Median CPU ms | Generated tokens | Tokens/s | Peak traced Python bytes |
 |---|---:|---:|---:|---:|---:|---:|---:|
