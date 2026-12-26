@@ -124,6 +124,9 @@ class SymbolicLanguageContinuation:
         self._start_symbol = self._require_string(knowledge, "start_symbol")
         self._capture_rules = knowledge.get("captures", {})
         self._prefix_candidates: tuple[tuple[str, ...], ...] = ()
+        self._cache_revision = self.knowledge.revision
+        self._production_cache: dict[tuple[str, bool], tuple[Production, ...]] = {}
+        self._lexical_cache: dict[tuple[str, str | None, bool], tuple[LexicalEntry, ...]] = {}
         self.knowledge.add_fact_atom(Atom("language_start_symbol", (self._start_symbol,)))
 
         for production in productions:
@@ -1536,6 +1539,14 @@ class SymbolicLanguageContinuation:
             records.append((key, answer["?predicate"], frame))
         return tuple(sorted(records, key=lambda item: (item[0], item[1])))
 
+    def _refresh_knowledge_caches(self) -> None:
+        """Invalidate parsed grammar and lexicon entries after knowledge changes."""
+        revision = self.knowledge.revision
+        if revision != self._cache_revision:
+            self._production_cache.clear()
+            self._lexical_cache.clear()
+            self._cache_revision = revision
+
     def _productions_for_symbol(
         self,
         symbol: str,
@@ -1543,6 +1554,11 @@ class SymbolicLanguageContinuation:
         continuation_only: bool = False,
     ) -> tuple[Production, ...]:
         """Load productions from the shared KB, filtering by generation role."""
+        self._refresh_knowledge_caches()
+        cache_key = (symbol, continuation_only)
+        cached = self._production_cache.get(cache_key)
+        if cached is not None:
+            return cached
         records = self.knowledge.query_atom(
             Atom("grammar_production", (symbol, "?name", "?payload", "?continuation"))
         )
@@ -1576,7 +1592,9 @@ class SymbolicLanguageContinuation:
                     record["?continuation"] == "true",
                 )
             )
-        return tuple(productions)
+        result = tuple(productions)
+        self._production_cache[cache_key] = result
+        return result
 
     def _lexical_entries_for(
         self,
@@ -1586,6 +1604,11 @@ class SymbolicLanguageContinuation:
         continuation_only: bool = False,
     ) -> tuple[LexicalEntry, ...]:
         """Load lexical candidates from the shared KB, optionally by surface word."""
+        self._refresh_knowledge_caches()
+        cache_key = (category, word, continuation_only)
+        cached = self._lexical_cache.get(cache_key)
+        if cached is not None:
+            return cached
         pattern = (
             (word, category, "?payload", "?continuation")
             if word is not None
@@ -1609,10 +1632,12 @@ class SymbolicLanguageContinuation:
                         record["?continuation"] == "true",
                     )
                 )
-        return tuple(sorted(
+        result = tuple(sorted(
             entries,
             key=lambda entry: (entry.word, json.dumps(entry.meaning, ensure_ascii=False, sort_keys=True)),
         ))
+        self._lexical_cache[cache_key] = result
+        return result
 
     def _has_world_fact(self, predicate: str, subject: str, object_value: str) -> bool:
         """Check positive world evidence through the shared inference mechanism."""
