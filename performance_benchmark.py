@@ -255,6 +255,7 @@ def run_performance(
             "id": scenario["id"],
             "case_id": scenario["case_id"],
             "description": scenario.get("description", ""),
+            "repeats": scenario_repeats,
             "warmups": scenario_warmups,
             "runs": runs,
         })
