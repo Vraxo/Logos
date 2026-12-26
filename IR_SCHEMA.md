@@ -1,0 +1,63 @@
+# Canonical execution IR — schema (Phase 1)
+
+This document describes `symbolic_sequence/ir.py`, the canonical,
+backend-independent representation defined by Phase 1 of
+[GPU_EXECUTION_ROADMAP.md](GPU_EXECUTION_ROADMAP.md). The module is CPU-only.
+It makes no CUDA, Triton, or device assumptions, and it does not change the
+behavior of the existing Python engine.
+
+## Principles
+
+- **Integer identity.** Predicates, terms, atoms, rules, and proof nodes are
+  referenced by integer index into append-only tables.
+- **Canonical interning.** Each atom and each rule appears at most once. Each
+  fact set is strictly increasing. Equal states produce identical JSON.
+- **Flat buffers.** Variable-length data uses CSR-style offsets, not nested
+  objects.
+- **Validated on construction.** Invalid states raise `IRValidationError`
+  (a `ValueError`). Nothing is repaired silently.
+
+## Program (`IRProgram`)
+
+| Field | Meaning |
+|---|---|
+| `predicates`, `predicate_arity` | Predicate names and fixed arities (arity ≥ 1). |
+| `terms`, `term_kinds` | Constants and variables. Kind `0` = constant, `1` = variable. Variables are exactly the names matching `?identifier`. |
+| `atom_predicate`, `atom_offsets`, `atom_args` | Unique atom rows `(predicate, argument terms)` in CSR form. |
+| `facts` | Strictly increasing atom IDs. All facts are ground. |
+| `rule_head`, `rule_body_offsets`, `rule_body` | Unique rules. Each body has at least one atom. Every head variable occurs in the body. |
+
+Set semantics match `InferenceEngine`. Constants may be any non-empty string,
+including punctuation. `IRBuilder.build(facts, rules)` interns the input in
+first-seen order, and `IRProgram.decode_facts()` and `decode_rules()` return
+the same values as `InferenceEngine.facts()` and `rules()`.
+
+## Execution state (`ExecutionState`)
+
+| Field | Meaning |
+|---|---|
+| `frontier` | Branches. Each has `goals` (pending atom IDs), `bindings` (sorted, unique `(variable, term)` pairs), and `proof` (proof index or `-1`). |
+| `proofs` | Append-only proof DAG. A node is either a stored fact (`rule = -1`, no premises) or a rule application with one premise per body atom. Premises must refer to earlier nodes. |
+| `tokens` | Emitted tokens, all constant terms. |
+
+The frontier and proof layouts are provisional. The roadmap requires that they
+be measured before they are fixed.
+
+## Serialization
+
+`dumps(state)` writes canonical JSON:
+
+```json
+{"format":"logos-ir","version":1,"state":{"program":{...},"frontier":[...],"proofs":[...],"tokens":[...]}}
+```
+
+`loads(text)` checks the format name, the version, and all invariants. Any
+other version is rejected. A version bump is required for any incompatible
+layout change.
+
+## Scope and limits
+
+Phase 1 covers the data model, validation, and serialization only. It does not
+include an executor, operation semantics, or the proof-equivalence
+differential tests that Phase 2 requires. The existing Python implementation
+remains the semantic reference.
