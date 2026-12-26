@@ -1,0 +1,45 @@
+name: Logos Performance
+
+on:
+  push:
+    branches:
+      - docs/gpu-first-execution-roadmap
+    paths:
+      - "performance_benchmark.py"
+      - "benchmark/performance/scenarios.json"
+      - "benchmark.py"
+      - "symbolic_sequence/**"
+      - ".github/workflows/performance.yml"
+  workflow_dispatch:
+  schedule:
+    - cron: "23 4 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: logos-performance-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  performance:
+    name: CPU reference performance baseline
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Measure performance workloads
+        run: python performance_benchmark.py --repeats 7 --warmups 2
+      - name: Display performance report
+        run: cat benchmark/performance/results/report.csv
+      - name: Upload performance report
+        uses: actions/upload-artifact@v4
+        with:
+          name: logos-performance-${{ github.run_id }}
+          path: |
+            benchmark/performance/results/latest.json
+            benchmark/performance/results/report.csv
+          if-no-files-found: error
