@@ -18,7 +18,7 @@ For a longer measurement:
 python performance_benchmark.py --repeats 10 --warmups 3
 ~~~
 
-The default runner performs five measured repetitions after one warmup. The GPU migration CI workflow uses seven measured repetitions after two warmups.
+The default runner performs five measured repetitions after one warmup. The GPU migration CI workflow uses seven measured repetitions after two warmups for the short continuation, dialogue, and single-step tool scenarios. The expensive three-step agentic scenario declares a smaller three-run, one-warmup sample so that its cost does not dominate the baseline job; its sample count is recorded in the raw results.
 
 ## Workloads
 
