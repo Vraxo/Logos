@@ -977,7 +977,7 @@ class SymbolicConversationModel:
                     expression,
                     (
                         Terminal("<assistant>"),
-                        Terminal(result["content"]),
+                        *(Terminal(token.value) for token in tokenize_text(result["content"])),
                         Terminal("</turn>"),
                     ),
                 ),
