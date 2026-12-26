@@ -33,7 +33,7 @@ class PerformanceBenchmarkTests(unittest.TestCase):
             [scenario["id"] for scenario in scenarios],
         )
         self.assertEqual(
-            ["ss-001", "ss-025", "ss-078", "ss-081"],
+            ["ss-001", "ss-025", "ss-079", "ss-081"],
             [scenario["case"]["id"] for scenario in scenarios],
         )
 
