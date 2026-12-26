@@ -9,9 +9,28 @@ A baseline identifies:
 - Workload IDs, repetitions, warmups, and raw per-run results.
 - The paired CSV summary.
 
+## Current pre-GPU snapshot — December 26, 2026
+
+The current CPU-Python reference for the workspace-inspection / agentic application is frozen here:
+
+- [Raw JSON with all per-run samples](cpu-pre-gpu-2026-12-26.json)
+- [CSV summary](cpu-pre-gpu-2026-12-26.csv)
+
+Workflow run: [51966314778](https://github.com/Vraxo/Logos/actions/runs/51966314778)
+
+Benchmark code revision: `45d87276bba2724310a2bf4d84455e180a508d2e`.
+
+Application implementation base: `9962ace8939b639e6fe765bdcb23f5da8e800e95` (PR #20).
+
+Environment: Python 3.12.16; Linux Azure hosted runner; AMD EPYC 9V45 96-Core Processor; 4 logical CPUs allocated; `cpu-python` backend; no NVIDIA device visible.
+
+Workloads: `ss-001`, `ss-025`, `ss-079`, and `ss-081). Three measured repetitions after one warmup for each scenario.
+
+This is the immutable **pre-GPU baseline** for future comparisons. It is a hosted-runner reference, not a measurement of the developer desktop. A fair CPU-vs-GPU speedup comparison must run both backends on the same host.
+
 ## Historical snapshot — December 18, 2026
 
-The original performance workflow artifact has been preserved in the repository:
+The earlier performance experiment is preserved separately:
 
 - [Raw JSON](cpu-historical-2026-12-18.json)
 - [CSV summary](cpu-historical-2026-12-18.csv)
@@ -20,13 +39,7 @@ Workflow run: [50243799328](https://github.com/Vraxo/Logos/actions/runs/50243799
 
 Benchmark code revision: `2c570903fbef69612c54d6ac94d16c8f13acd0b2`.
 
-This snapshot is historical only. It predates the workspace inspection and current multi-step agentic workloads. In particular, its `ss-078` prompt differs from the later case definition, so case IDs must always be interpreted against the recorded source revision.
-
-## Current pre-GPU snapshot
-
-The current-code baseline is being measured by [workflow run 51966314778](https://github.com/Vraxo/Logos/actions/runs/51966314778). The benchmark revision is `45d87276bba2724310a2bf4d84455e180a508d2e`; the application implementation is based on PR #20 revision `9962ace8939b639e6fe765bdcb23f5da8e800e95`.
-
-The initial run uses three measured repetitions after one warmup, across continuation, dialogue, single-step file creation (`ss-079`), and the three-step agentic workflow (`ss-081`). The current-code raw JSON and CSV will be frozen here only after the workflow has successfully uploaded its artifact. Do not copy the historical numbers into this snapshot.
+This snapshot predates workspace inspection and the current multi-step agentic workloads. Its `ss-078` prompt differs from the later case definition; case IDs must always be interpreted against the recorded source revision.
 
 ## Rules
 
