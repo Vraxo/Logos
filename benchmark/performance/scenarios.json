@@ -14,8 +14,8 @@
     },
     {
       "id": "tool-single-step",
-      "case_id": "ss-078",
-      "description": "Single natural-language goal and tool-planning workload."
+      "case_id": "ss-079",
+      "description": "Parameterized single-step workspace file creation."
     },
     {
       "id": "tool-three-step",
