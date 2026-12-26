@@ -6,14 +6,16 @@ same fact order, rule order, unification order, variant-based cycle check,
 depth limit, and answer deduplication. Differential tests check that both
 produce identical answers in identical order.
 
-This is a reference implementation for correctness, not a fast path. It still
-uses Python tuples and dictionaries for substitutions. The roadmap requires
-that CPU/GPU parity be established against this executor before any device
-code exists.
+Each answer can also carry a derivation tree (``ProofTree``). ``verify_proof``
+checks a tree against the program independently of the solver: every node
+must be a stored fact or a valid rule instance, with consistent variable
+bindings. This is a reference implementation for correctness, not a fast
+path.
 """
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 from itertools import count
 from typing import Iterator
 
@@ -29,6 +31,19 @@ _Atom = tuple[int, tuple[int, ...]]
 _Subst = dict[int, int]
 
 
+class ProofVerificationError(ValueError):
+    """Raised when a derivation tree is not a valid derivation of its conclusion."""
+
+
+@dataclass(frozen=True, slots=True)
+class ProofTree:
+    """A ground derivation. ``rule`` is ``None`` for a stored fact; otherwise it indexes the program's rules."""
+
+    atom: _Atom
+    rule: int | None
+    premises: tuple["ProofTree", ...] = ()
+
+
 class IRExecutor:
     """Answers queries over an ``IRProgram`` with the same semantics as ``InferenceEngine``."""
 
@@ -38,6 +53,7 @@ class IRExecutor:
         self._extra_terms: list[str] = []  # Query terms absent from the program, indexed from len(program.terms).
         self._fresh = count()
         self._facts = self._sorted_facts()
+        self._fact_keys = frozenset(self._facts)
         self._rules = tuple(
             (self._atom(program.rule_head[r]),
              tuple(self._atom(a) for a in program.rule_body_atoms(r)))
@@ -48,14 +64,42 @@ class IRExecutor:
 
     def query(self, goal: Atom) -> tuple[dict[str, str], ...]:
         """Return the same answers, in the same order, as ``InferenceEngine.query_atom``."""
+        return tuple(answer for answer, _ in self._answers(goal))
+
+    def query_with_proofs(self, goal: Atom) -> tuple[tuple[dict[str, str], ProofTree], ...]:
+        """Answers paired with one derivation each. Answers match ``query`` exactly."""
+        return tuple(self._answers(goal))
+
+    def verify_proof(self, tree: ProofTree) -> None:
+        """Check a derivation against the program. Raises ``ProofVerificationError`` if it is invalid."""
+        if tree.rule is None:
+            if tree.premises:
+                raise ProofVerificationError("A stored-fact node must not have premises.")
+            if tree.atom not in self._fact_keys:
+                raise ProofVerificationError("A stored-fact node claims an atom that is not a stored fact.")
+            return
+        if not 0 <= tree.rule < len(self._rules):
+            raise ProofVerificationError("Proof references an unknown rule.")
+        head, body = self._rules[tree.rule]
+        if len(tree.premises) != len(body):
+            raise ProofVerificationError("A rule node needs one premise per body atom.")
+        bindings: dict[int, int] = {}
+        self._match(head, tree.atom, bindings)
+        for pattern, premise in zip(body, tree.premises):
+            self._match(pattern, premise.atom, bindings)
+        for premise in tree.premises:
+            self.verify_proof(premise)
+
+    # ----- answers ----------------------------------------------------------
+
+    def _answers(self, goal: Atom):
         predicate = self._predicate_id(goal.predicate)
         if predicate is None or len(goal.arguments) != self.program.predicate_arity[predicate]:
-            return ()
+            return
         args = tuple(self._encode(x) for x in goal.arguments)
         variables = tuple(x for x in goal.arguments if self._is_variable_name(x))
-        answers: list[dict[str, str]] = []
         seen: set[tuple[str, ...]] = set()
-        for subst in self._solve((predicate, args), {}, 0, frozenset()):
+        for subst, node in self._solve((predicate, args), {}, 0, frozenset()):
             answer = {}
             for name in variables:
                 answer[name] = self._walk(self._term_ids[name], subst)
@@ -65,8 +109,7 @@ class IRExecutor:
             key = tuple(named[name] for name in variables)
             if key not in seen:
                 seen.add(key)
-                answers.append(named)
-        return tuple(answers)
+                yield named, self._ground(node, subst)
 
     # ----- encoding ---------------------------------------------------------
 
@@ -105,6 +148,31 @@ class IRExecutor:
         facts = [self._atom(f) for f in self.program.facts]
         return tuple(sorted(facts, key=lambda a: (self.program.predicates[a[0]],
                                                   tuple(self.program.terms[t] for t in a[1]))))
+
+    # ----- proof helpers ----------------------------------------------------
+
+    def _ground(self, node, subst: _Subst) -> ProofTree:
+        if node[0] == "fact":
+            _, resolved = node
+            return ProofTree(self._ground_atom(resolved, subst), None, ())
+        _, index, resolved, premises = node
+        return ProofTree(self._ground_atom(resolved, subst), index,
+                         tuple(self._ground(p, subst) for p in premises))
+
+    def _ground_atom(self, atom: _Atom, subst: _Subst) -> _Atom:
+        return (atom[0], tuple(self._walk(t, subst) for t in atom[1]))
+
+    def _match(self, pattern: _Atom, ground: _Atom, bindings: dict[int, int]) -> None:
+        if pattern[0] != ground[0] or len(pattern[1]) != len(ground[1]):
+            raise ProofVerificationError("Predicate or arity mismatch in proof.")
+        for p, g in zip(pattern[1], ground[1]):
+            if self._is_var(g):
+                raise ProofVerificationError("Proof conclusions must be ground.")
+            if self._is_var(p):
+                if bindings.setdefault(p, g) != g:
+                    raise ProofVerificationError("Inconsistent variable binding in proof.")
+            elif p != g:
+                raise ProofVerificationError("Constant mismatch in proof.")
 
     # ----- solver (mirrors InferenceEngine) ---------------------------------
 
@@ -165,7 +233,7 @@ class IRExecutor:
         head, body = rule
         return rename(head), tuple(rename(a) for a in body)
 
-    def _solve(self, goal: _Atom, subst: _Subst, depth: int, ancestors: frozenset) -> Iterator[_Subst]:
+    def _solve(self, goal: _Atom, subst: _Subst, depth: int, ancestors: frozenset) -> Iterator[tuple[_Subst, tuple]]:
         if depth > MAX_DEPTH:
             return
         resolved = self._substitute(goal, subst)
@@ -176,17 +244,19 @@ class IRExecutor:
         for fact in self._facts:
             result = self._unify(resolved, fact, subst)
             if result is not None:
-                yield result
-        for rule in self._rules:
+                yield result, ("fact", resolved)
+        for index, rule in enumerate(self._rules):
             head, body = self._fresh_rule(rule)
             result = self._unify(resolved, head, subst)
             if result is not None:
-                yield from self._solve_body(body, result, depth + 1, ancestors)
+                for final, premises in self._solve_body(body, result, depth + 1, ancestors):
+                    yield final, ("rule", index, resolved, premises)
 
-    def _solve_body(self, goals: tuple[_Atom, ...], subst: _Subst, depth: int, ancestors: frozenset) -> Iterator[_Subst]:
+    def _solve_body(self, goals: tuple[_Atom, ...], subst: _Subst, depth: int, ancestors: frozenset):
         if not goals:
-            yield subst
+            yield subst, ()
             return
         first = self._substitute(goals[0], subst)
-        for result in self._solve(first, subst, depth, ancestors):
-            yield from self._solve_body(goals[1:], result, depth, ancestors)
+        for result, node in self._solve(first, subst, depth, ancestors):
+            for final, rest in self._solve_body(goals[1:], result, depth, ancestors):
+                yield final, (node,) + rest
