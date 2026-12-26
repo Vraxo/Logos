@@ -55,9 +55,23 @@ be measured before they are fixed.
 other version is rejected. A version bump is required for any incompatible
 layout change.
 
+## CPU reference executor (Phase 2, partial)
+
+`symbolic_sequence/ir_executor.py` provides `IRExecutor(program).query(atom)`.
+It operates on integer term and predicate IDs and mirrors
+`InferenceEngine`'s solver: fact and rule order, unification order, the
+variant-based cycle check, the depth limit of 64, and answer deduplication.
+`tests/test_ir_executor.py` checks that its answers equal
+`InferenceEngine.query_atom` exactly, including order. The checks cover
+recursive and cyclic rules, repeated variables, unknown constants, and 150
+randomized programs.
+
+Phase 2 is only partly complete. Only atomic queries are covered. The
+continuation, grammar, and dialogue layers are not yet on the IR, and the
+executor does not yet produce proof nodes.
+
 ## Scope and limits
 
-Phase 1 covers the data model, validation, and serialization only. It does not
-include an executor, operation semantics, or the proof-equivalence
-differential tests that Phase 2 requires. The existing Python implementation
-remains the semantic reference.
+Phase 1 covers the data model, validation, and serialization. The executor
+above covers only atomic queries. The existing Python implementation remains
+the semantic reference.
