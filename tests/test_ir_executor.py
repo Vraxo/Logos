@@ -4,7 +4,7 @@ import unittest
 from symbolic_sequence import Atom, InferenceEngine
 from symbolic_sequence.inference import parse_atom
 from symbolic_sequence.ir import IRBuilder, dumps, loads
-from symbolic_sequence.ir_executor import IRExecutor
+from symbolic_sequence.ir_executor import IRExecutor, ProofTree, ProofVerificationError
 
 CONSTANTS = ("a", "b", "c", "d")
 VARIABLES = ("?x", "?y", "?z")
@@ -100,6 +100,76 @@ class IRExecutorParityTests(unittest.TestCase):
         restored = loads(dumps(state))
         goal = parse_atom("ancestor(?a, ?d)")
         self.assertEqual(IRExecutor(restored.program).query(goal), engine.query_atom(goal))
+
+
+class IRProofTests(unittest.TestCase):
+    def _executor(self, engine):
+        return IRExecutor(IRBuilder().build(engine.facts(), engine.rules()))
+
+    def _check_answers_have_valid_proofs(self, engine, goal):
+        executor = self._executor(engine)
+        expected = engine.query_atom(goal)
+        pairs = executor.query_with_proofs(goal)
+        self.assertEqual(tuple(answer for answer, _ in pairs), expected)
+        for answer, tree in pairs:
+            executor.verify_proof(tree)  # Raises on an invalid derivation.
+            self.assertTrue(self._proof_root_matches(executor, goal, answer, tree))
+        return executor, pairs
+
+    def _proof_root_matches(self, executor, goal, answer, tree):
+        # The root conclusion must be an instance of the goal under the reported answer.
+        terms = [answer.get(x, x) for x in goal.arguments]
+        expected = tuple(executor._encode(t) for t in terms)
+        return tree.atom[1] == expected and tree.atom[0] == executor._predicate_id(goal.predicate)
+
+    def test_every_answer_has_a_verified_derivation(self):
+        engine = InferenceEngine()
+        for fact in ("parent(Mira, Leo)", "parent(Leo, Ada)", "parent(Nia, Omar)"):
+            engine.add_fact(fact)
+        engine.add_rule("grandparent(?x, ?z) <- parent(?x, ?y), parent(?y, ?z)")
+        engine.add_rule("ancestor(?x, ?y) <- parent(?x, ?y)")
+        engine.add_rule("ancestor(?x, ?z) <- parent(?x, ?y), ancestor(?y, ?z)")
+        for query in ("grandparent(Mira, ?g)", "ancestor(?a, ?d)", "parent(?a, ?b)"):
+            self._check_answers_have_valid_proofs(engine, parse_atom(query))
+
+    def test_fact_answers_have_fact_proofs(self):
+        engine = InferenceEngine()
+        engine.add_fact("owns(Mira, bicycle)")
+        executor, pairs = self._check_answers_have_valid_proofs(engine, parse_atom("owns(?w, ?t)"))
+        self.assertIsNone(pairs[0][1].rule)
+        self.assertEqual(pairs[0][1].premises, ())
+
+    def test_randomized_answers_all_have_verified_proofs(self):
+        rng = random.Random(7)
+        checked = 0
+        for _ in range(60):
+            engine = _random_engine(rng)
+            for _ in range(5):
+                goal = _random_query(rng)
+                _, pairs = self._check_answers_have_valid_proofs(engine, goal)
+                checked += len(pairs)
+        self.assertGreater(checked, 50)
+
+    def test_tampered_derivations_are_rejected(self):
+        engine = InferenceEngine()
+        engine.add_fact("parent(Mira, Leo)")
+        engine.add_fact("parent(Leo, Ada)")
+        engine.add_rule("grandparent(?x, ?z) <- parent(?x, ?y), parent(?y, ?z)")
+        executor = self._executor(engine)
+        [(answer, tree)] = executor.query_with_proofs(parse_atom("grandparent(Mira, ?g)"))
+        executor.verify_proof(tree)
+        # Swap the two premises: the shared variable no longer binds consistently.
+        swapped = ProofTree(tree.atom, tree.rule, tuple(reversed(tree.premises)))
+        with self.assertRaises(ProofVerificationError):
+            executor.verify_proof(swapped)
+        # Claim a non-stored fact as a leaf.
+        bogus_leaf = ProofTree(tree.premises[0].atom, None, ())
+        bogus_root = ProofTree(tree.atom, tree.rule, (bogus_leaf, tree.premises[0]))
+        with self.assertRaises(ProofVerificationError):
+            executor.verify_proof(bogus_root)
+        # Drop a premise.
+        with self.assertRaises(ProofVerificationError):
+            executor.verify_proof(ProofTree(tree.atom, tree.rule, tree.premises[:1]))
 
 
 if __name__ == "__main__":

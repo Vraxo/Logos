@@ -66,12 +66,27 @@ variant-based cycle check, the depth limit of 64, and answer deduplication.
 recursive and cyclic rules, repeated variables, unknown constants, and 150
 randomized programs.
 
+Each answer can also carry a derivation (`query_with_proofs`). A `ProofTree`
+records, for each node, its ground conclusion, the rule used (or a stored
+fact), and its premises. `verify_proof` checks a tree against the program on
+its own, without the solver. It confirms each leaf is a stored fact, each rule
+instance matches with consistent variable bindings, and each conclusion is
+ground. The randomized tests check that every answer has a verified derivation
+consistent with the answer, and that tampered trees are rejected.
+
+**Schema gap found:** the Phase 1 `ProofNode` can only reference atoms already
+in the program's atom table. A derived conclusion is usually not in that table,
+so the executor keeps proofs as nested `ProofTree` values instead of the flat
+`ExecutionState.proofs` table. Closing this gap requires either interning
+derived atoms in an extended table or defining a separate proof-atom table. That
+decision belongs with Phase 4's proof storage, and it is not made here.
+
 Phase 2 is only partly complete. Only atomic queries are covered. The
-continuation, grammar, and dialogue layers are not yet on the IR, and the
-executor does not yet produce proof nodes.
+continuation, grammar, and dialogue layers are not yet on the IR.
 
 ## Scope and limits
 
 Phase 1 covers the data model, validation, and serialization. The executor
-above covers only atomic queries. The existing Python implementation remains
-the semantic reference.
+above covers only atomic queries, and its proofs are not yet part of the
+serialized state. The existing Python implementation remains the semantic
+reference.
