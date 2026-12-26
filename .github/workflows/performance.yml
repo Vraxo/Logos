@@ -32,7 +32,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Measure performance workloads
-        run: python performance_benchmark.py --repeats 7 --warmups 2
+        run: python performance_benchmark.py --repeats 3 --warmups 1
       - name: Display performance report
         run: cat benchmark/performance/results/report.csv
       - name: Upload performance report
