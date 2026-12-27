@@ -1,0 +1,259 @@
+{
+  "version": 1,
+  "baseline_id": "cpu-historical-2026-12-18",
+  "classification": "historical-only; predates workspace-inspection and multi-step agentic changes",
+  "workflow_run_id": 50243799328,
+  "workflow_run_url": "https://github.com/Vraxo/Logos/actions/runs/50243799328",
+  "code_revision": "2c570903fbef69612c54d6ac94d16c8f13acd0b2",
+  "measured_at": "2026-12-18T06:55:12.581307+00:00",
+  "environment": {
+    "python": "3.12.16",
+    "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
+    "backend": "cpu-python"
+  },
+  "repeats": 7,
+  "warmups": 2,
+  "results": [
+    {
+      "id": "continuation-short",
+      "case_id": "ss-001",
+      "description": "Short symbolic sequence continuation.",
+      "runs": [
+        {
+          "wall_time_ms": 105.26336,
+          "cpu_time_ms": 105.256158,
+          "generated_tokens": 3,
+          "tokens_per_second": 28.499945280105063,
+          "traced_wall_time_ms": 943.499702,
+          "tracing_overhead_percent": 796.3229959598477,
+          "trace_events": 17,
+          "peak_traced_memory_bytes": 357756
+        },
+        {
+          "wall_time_ms": 105.068146,
+          "cpu_time_ms": 105.053437,
+          "generated_tokens": 3,
+          "tokens_per_second": 28.552897469038808,
+          "traced_wall_time_ms": 959.163214,
+          "tracing_overhead_percent": 812.896296847191,
+          "trace_events": 17,
+          "peak_traced_memory_bytes": 358695
+        },
+        {
+          "wall_time_ms": 103.759508,
+          "cpu_time_ms": 103.752492,
+          "generated_tokens": 3,
+          "tokens_per_second": 28.91301296455646,
+          "traced_wall_time_ms": 977.253159,
+          "tracing_overhead_percent": 841.8444418606919,
+          "trace_events": 17,
+          "peak_traced_memory_bytes": 358610
+        },
+        {
+          "wall_time_ms": 105.986279,
+          "cpu_time_ms": 105.967696,
+          "generated_tokens": 3,
+          "tokens_per_second": 28.305550759075143,
+          "traced_wall_time_ms": 941.70336,
+          "tracing_overhead_percent": 788.5144085490538,
+          "trace_events": 17,
+          "peak_traced_memory_bytes": 346860
+        },
+        {
+          "wall_time_ms": 106.76728,
+          "cpu_time_ms": 106.747215,
+          "generated_tokens": 3,
+          "tokens_per_second": 28.09849609355975,
+          "traced_wall_time_ms": 960.336283,
+          "tracing_overhead_percent": 799.4668432126398,
+          "trace_events": 17,
+          "peak_traced_memory_bytes": 358322
+        },
+        {
+          "wall_time_ms": 105.032602,
+          "cpu_time_ms": 105.000068,
+          "generated_tokens": 3,
+          "tokens_per_second": 28.562560032550653,
+          "traced_wall_time_ms": 950.383484,
+          "tracing_overhead_percent": 804.8461771898214,
+          "trace_events": 17,
+          "peak_traced_memory_bytes": 353573
+        },
+        {
+          "wall_time_ms": 104.933813,
+          "cpu_time_ms": 104.903994,
+          "generated_tokens": 3,
+          "tokens_per_second": 28.589449999305753,
+          "traced_wall_time_ms": 925.223712,
+          "tracing_overhead_percent": 781.721235079869,
+          "trace_events": 17,
+          "peak_traced_memory_bytes": 341273
+        }
+      ]
+    },
+    {
+      "id": "dialogue-multi-turn",
+      "case_id": "ss-025",
+      "description": "Multi-turn dialogue with reference resolution.",
+      "runs": [
+        {
+          "wall_time_ms": 38.990548,
+          "cpu_time_ms": 38.985168,
+          "generated_tokens": 9,
+          "tokens_per_second": 230.8251733214932,
+          "traced_wall_time_ms": 239.309778,
+          "tracing_overhead_percent": 513.7635664930896,
+          "trace_events": 23,
+          "peak_traced_memory_bytes": 310238
+        },
+        {
+          "wall_time_ms": 37.944546,
+          "cpu_time_ms": 37.938732,
+          "generated_tokens": 9,
+          "tokens_per_second": 237.1882378036622,
+          "traced_wall_time_ms": 226.48237,
+          "tracing_overhead_percent": 496.87726926552233,
+          "trace_events": 23,
+          "peak_traced_memory_bytes": 338893
+        },
+        {
+          "wall_time_ms": 38.434021,
+          "cpu_time_ms": 38.428901,
+          "generated_tokens": 9,
+          "tokens_per_second": 234.16753610037316,
+          "traced_wall_time_ms": 223.505934,
+          "tracing_overhead_percent": 481.5314874288068,
+          "trace_events": 23,
+          "peak_traced_memory_bytes": 320598
+        },
+        {
+          "wall_time_ms": 37.620328,
+          "cpu_time_ms": 37.607009,
+          "generated_tokens": 9,
+          "tokens_per_second": 239.23236394961788,
+          "traced_wall_time_ms": 225.333372,
+          "tracing_overhead_percent": 498.96705844776255,
+          "trace_events": 23,
+          "peak_traced_memory_bytes": 310646
+        },
+        {
+          "wall_time_ms": 38.01469,
+          "cpu_time_ms": 38.009978,
+          "generated_tokens": 9,
+          "tokens_per_second": 236.75058247219695,
+          "traced_wall_time_ms": 224.102492,
+          "tracing_overhead_percent": 489.5155057163429,
+          "trace_events": 23,
+          "peak_traced_memory_bytes": 310646
+        },
+        {
+          "wall_time_ms": 37.899187,
+          "cpu_time_ms": 37.893836,
+          "generated_tokens": 9,
+          "tokens_per_second": 237.4721125284297,
+          "traced_wall_time_ms": 225.738933,
+          "tracing_overhead_percent": 495.6300144380406,
+          "trace_events": 23,
+          "peak_traced_memory_bytes": 310646
+        },
+        {
+          "wall_time_ms": 37.92073,
+          "cpu_time_ms": 37.915668,
+          "generated_tokens": 9,
+          "tokens_per_second": 237.3372031603822,
+          "traced_wall_time_ms": 223.800848,
+          "tracing_overhead_percent": 490.1807481026869,
+          "trace_events": 23,
+          "peak_traced_memory_bytes": 310358
+        }
+      ]
+    },
+    {
+      "id": "tool-file-creation",
+      "case_id": "ss-078",
+      "description": "Generated tool call, workspace execution, and follow-up response.",
+      "runs": [
+        {
+          "wall_time_ms": 21.436383,
+          "cpu_time_ms": 21.431347,
+          "generated_tokens": 19,
+          "tokens_per_second": 886.343558985674,
+          "traced_wall_time_ms": 102.919735,
+          "tracing_overhead_percent": 380.11707478822336,
+          "trace_events": 28,
+          "peak_traced_memory_bytes": 318390
+        },
+        {
+          "wall_time_ms": 20.417592,
+          "cpu_time_ms": 20.412362,
+          "generated_tokens": 19,
+          "tokens_per_second": 930.5700691834768,
+          "traced_wall_time_ms": 101.47323,
+          "tracing_overhead_percent": 396.9892140072149,
+          "trace_events": 28,
+          "peak_traced_memory_bytes": 318390
+        },
+        {
+          "wall_time_ms": 20.631212,
+          "cpu_time_ms": 20.626751,
+          "generated_tokens": 19,
+          "tokens_per_second": 920.9347468292217,
+          "traced_wall_time_ms": 102.076397,
+          "tracing_overhead_percent": 394.7668464654427,
+          "trace_events": 28,
+          "peak_traced_memory_bytes": 318550
+        },
+        {
+          "wall_time_ms": 20.319023,
+          "cpu_time_ms": 20.307315,
+          "generated_tokens": 19,
+          "tokens_per_second": 935.0843295959654,
+          "traced_wall_time_ms": 101.434452,
+          "tracing_overhead_percent": 399.2092976123901,
+          "trace_events": 28,
+          "peak_traced_memory_bytes": 318390
+        },
+        {
+          "wall_time_ms": 20.216618,
+          "cpu_time_ms": 20.197933,
+          "generated_tokens": 19,
+          "tokens_per_second": 939.8208938804701,
+          "traced_wall_time_ms": 103.033806,
+          "tracing_overhead_percent": 409.6490718675102,
+          "trace_events": 28,
+          "peak_traced_memory_bytes": 318390
+        },
+        {
+          "wall_time_ms": 20.055176,
+          "cpu_time_ms": 20.041951,
+          "generated_tokens": 19,
+          "tokens_per_second": 947.3863505361409,
+          "traced_wall_time_ms": 101.465709,
+          "tracing_overhead_percent": 405.9327776530108,
+          "trace_events": 28,
+          "peak_traced_memory_bytes": 318390
+        },
+        {
+          "wall_time_ms": 20.152542,
+          "cpu_time_ms": 20.14866,
+          "generated_tokens": 19,
+          "tokens_per_second": 942.8091007079902,
+          "traced_wall_time_ms": 101.577925,
+          "tracing_overhead_percent": 404.0452216896509,
+          "trace_events": 28,
+          "peak_traced_memory_bytes": 318390
+        }
+      ]
+    }
+  ],
+  "run_field_order": [
+    "wall_time_ms",
+    "cpu_time_ms",
+    "generated_tokens",
+    "tokens_per_second",
+    "traced_wall_time_ms",
+    "tracing_overhead_percent",
+    "trace_events",
+    "peak_traced_memory_bytes"
+  ]
+}

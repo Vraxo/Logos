@@ -1,0 +1,182 @@
+{
+  "version": 1,
+  "baseline_id": "cpu-pre-gpu-2026-12-26",
+  "measured_at": "2026-12-26T15:14:38.572548+00:00",
+  "code_revision": "45d87276bba2724310a2bf4d84455e180a508d2e",
+  "baseline_metadata": {
+    "classification": "pre-GPU CPU-Python reference",
+    "workflow_run_id": 51966314778,
+    "workflow_run_url": "https://github.com/Vraxo/Logos/actions/runs/51966314778",
+    "application_base_revision": "9962ace8939b639e6fe765bdcb23f5da8e800e95",
+    "repetitions": 3,
+    "warmups": 1
+  },
+  "environment": {
+    "python": "3.12.16 (main, Oct 26 2026, 02:48:44) [GCC 15.2.0]",
+    "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+    "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+    "logical_cpu_count": 4,
+    "backend": "cpu-python",
+    "nvidia_devices_visible": []
+  },
+  "repeats": 3,
+  "warmups": 1,
+  "results": [
+    {
+      "id": "continuation-short",
+      "case_id": "ss-001",
+      "description": "Short proof-directed continuation.",
+      "runs": [
+        {
+          "wall_time_ms": 5377.604327,
+          "cpu_time_ms": 5376.785397,
+          "generated_tokens": 3,
+          "tokens_per_second": 0.5578692327617951,
+          "traced_wall_time_ms": 24854.848357,
+          "tracing_overhead_percent": 362.1918394443452,
+          "trace_events": 17,
+          "peak_traced_memory_bytes": 1216859
+        },
+        {
+          "wall_time_ms": 5580.425785,
+          "cpu_time_ms": 5579.612424,
+          "generated_tokens": 3,
+          "tokens_per_second": 0.5375933872400742,
+          "traced_wall_time_ms": 25002.531747,
+          "tracing_overhead_percent": 348.0398577149073,
+          "trace_events": 17,
+          "peak_traced_memory_bytes": 1147246
+        },
+        {
+          "wall_time_ms": 5340.216051,
+          "cpu_time_ms": 5339.530769,
+          "generated_tokens": 3,
+          "tokens_per_second": 0.5617750239596065,
+          "traced_wall_time_ms": 25409.162017,
+          "tracing_overhead_percent": 375.80775336312325,
+          "trace_events": 17,
+          "peak_traced_memory_bytes": 1145750
+        }
+      ],
+      "repeats": 3,
+      "warmups": 1
+    },
+    {
+      "id": "dialogue-multi-turn",
+      "case_id": "ss-025",
+      "description": "Multi-turn dialogue with reference resolution.",
+      "runs": [
+        {
+          "wall_time_ms": 76.01488,
+          "cpu_time_ms": 76.007629,
+          "generated_tokens": 9,
+          "tokens_per_second": 118.39787157461801,
+          "traced_wall_time_ms": 354.330652,
+          "tracing_overhead_percent": 366.1332781160741,
+          "trace_events": 23,
+          "peak_traced_memory_bytes": 412161
+        },
+        {
+          "wall_time_ms": 73.869125,
+          "cpu_time_ms": 73.858403,
+          "generated_tokens": 9,
+          "tokens_per_second": 121.83710041238476,
+          "traced_wall_time_ms": 350.580999,
+          "tracing_overhead_percent": 374.5974708648573,
+          "trace_events": 23,
+          "peak_traced_memory_bytes": 400921
+        },
+        {
+          "wall_time_ms": 76.368614,
+          "cpu_time_ms": 76.355667,
+          "generated_tokens": 9,
+          "tokens_per_second": 117.84946103644096,
+          "traced_wall_time_ms": 363.705369,
+          "tracing_overhead_percent": 376.24979680788766,
+          "trace_events": 23,
+          "peak_traced_memory_bytes": 411825
+        }
+      ],
+      "repeats": 3,
+      "warmups": 1
+    },
+    {
+      "id": "tool-single-step",
+      "case_id": "ss-079",
+      "description": "Parameterized single-step workspace file creation.",
+      "runs": [
+        {
+          "wall_time_ms": 30.737628,
+          "cpu_time_ms": 30.732259,
+          "generated_tokens": 20,
+          "tokens_per_second": 650.6682948990078,
+          "traced_wall_time_ms": 122.553254,
+          "tracing_overhead_percent": 298.7075840725251,
+          "trace_events": 34,
+          "peak_traced_memory_bytes": 351875
+        },
+        {
+          "wall_time_ms": 29.934207,
+          "cpu_time_ms": 29.929461,
+          "generated_tokens": 20,
+          "tokens_per_second": 668.1319468392799,
+          "traced_wall_time_ms": 129.147877,
+          "tracing_overhead_percent": 331.4391124508493,
+          "trace_events": 34,
+          "peak_traced_memory_bytes": 351811
+        },
+        {
+          "wall_time_ms": 30.348411,
+          "cpu_time_ms": 30.34472,
+          "generated_tokens": 20,
+          "tokens_per_second": 659.0130863853136,
+          "traced_wall_time_ms": 123.802918,
+          "tracing_overhead_percent": 307.93871547343946,
+          "trace_events": 34,
+          "peak_traced_memory_bytes": 351715
+        }
+      ],
+      "repeats": 3,
+      "warmups": 1
+    },
+    {
+      "id": "tool-three-step",
+      "case_id": "ss-081",
+      "description": "Three dependent workspace actions grounded in preceding tool results.",
+      "runs": [
+        {
+          "wall_time_ms": 43.981248,
+          "cpu_time_ms": 43.975962,
+          "generated_tokens": 40,
+          "tokens_per_second": 909.478512296877,
+          "traced_wall_time_ms": 171.562964,
+          "tracing_overhead_percent": 290.0820731599067,
+          "trace_events": 78,
+          "peak_traced_memory_bytes": 354227
+        },
+        {
+          "wall_time_ms": 44.054519,
+          "cpu_time_ms": 44.034429,
+          "generated_tokens": 40,
+          "tokens_per_second": 907.9658774619693,
+          "traced_wall_time_ms": 165.925333,
+          "tracing_overhead_percent": 276.6363514262861,
+          "trace_events": 78,
+          "peak_traced_memory_bytes": 354227
+        },
+        {
+          "wall_time_ms": 45.322801,
+          "cpu_time_ms": 45.312757,
+          "generated_tokens": 40,
+          "tokens_per_second": 882.5579866522371,
+          "traced_wall_time_ms": 171.342371,
+          "tracing_overhead_percent": 278.04894494495164,
+          "trace_events": 78,
+          "peak_traced_memory_bytes": 354227
+        }
+      ],
+      "repeats": 3,
+      "warmups": 1
+    }
+  ]
+}

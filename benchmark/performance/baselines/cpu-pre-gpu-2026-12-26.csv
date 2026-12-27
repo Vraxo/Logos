@@ -1,0 +1,5 @@
+Scenario,Capability case,Runs,Median wall time (ms),P95 wall time (ms),Min wall time (ms),Max wall time (ms),Median CPU time (ms),Median traced wall time (ms),Median tracing overhead (%),Median generated tokens,Median tokens/second,Median peak traced memory (bytes),Median trace events
+continuation-short,ss-001,3,5377.604,5580.426,5340.216,5580.426,5376.785,25002.532,362.19,3.0,0.56,1147246,17.0
+dialogue-multi-turn,ss-025,3,76.015,76.369,73.869,76.369,76.008,354.331,374.60,9.0,118.40,411825,23.0
+tool-single-step,ss-079,3,30.348,30.738,29.934,30.738,30.345,123.803,307.94,20.0,659.01,351811,34.0
+tool-three-step,ss-081,3,44.055,45.323,43.981,45.323,44.034,171.342,278.05,40.0,907.97,354227,78.0
