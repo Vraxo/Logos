@@ -84,6 +84,14 @@ decision belongs with Phase 4's proof storage, and it is not made here.
 Phase 2 is only partly complete. Only atomic queries are covered. The
 continuation, grammar, and dialogue layers are not yet on the IR.
 
+## Overhead measurement
+
+`benchmark/ir_executor_benchmark.py` reports conversion (`IRBuilder`), executor
+construction, IR query time, and engine query time as separate columns. Every
+row must pass an exact answer-parity check before timings are printed. These
+numbers describe the machine that ran them. They are not a GPU comparison, and
+they are not a capability approval.
+
 ## Scope and limits
 
 Phase 1 covers the data model, validation, and serialization. The executor
