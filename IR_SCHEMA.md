@@ -84,6 +84,27 @@ decision belongs with Phase 4's proof storage, and it is not made here.
 Phase 2 is only partly complete. Only atomic queries are covered. The
 continuation, grammar, and dialogue layers are not yet on the IR.
 
+## Continuation premises on the IR (first slice)
+
+`SymbolicContinuation(..., premise_backend="ir")` evaluates rule premises with
+`IRExecutor` instead of `InferenceEngine.query`. The default remains
+`"engine"`, so existing behaviour is unchanged. `tests/test_ir_premises.py`
+runs identical continuations on both backends and requires identical
+decisions, tokens, alternatives, derivation counts, and proof text. Those
+cases cover single answers, ambiguity, blocking, empty knowledge, repeated
+variables, and premise-free rules.
+
+Limits of this slice:
+
+- Only premise queries use the IR. The rewrite kernel, nested `Expression`
+  terms, and token decisions remain in Python. Nested expressions have no IR
+  encoding yet.
+- The IR backend snapshots the knowledge base when the continuation is
+  created. Facts or rules added to the engine afterwards are not seen.
+- The IR requires each predicate to have one arity. The engine accepts mixed
+  arities, so a knowledge base with `owns/2` and `owns/1` fails loudly under
+  the IR backend.
+
 ## Overhead measurement
 
 `benchmark/ir_executor_benchmark.py` reports conversion (`IRBuilder`), executor
