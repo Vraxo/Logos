@@ -199,7 +199,15 @@ class ToolRegistry:
                 index = end + 1
                 continue
 
-            result = self._execute(stream, index + 1, end)
+            try:
+                result = self._execute(stream, index + 1, end)
+            except ToolCallError as error:
+                call_values = [stream[position].value for position in range(index + 1, end)]
+                failed_name = call_values[0] if call_values else "unknown"
+                result = ToolResult(
+                    failed_name,
+                    {"status": "error", "error": str(error)},
+                )
             self._processed_starts.add(processed_key)
             results.append(result)
             payload = json.dumps(

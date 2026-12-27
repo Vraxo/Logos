@@ -1,6 +1,6 @@
 import unittest
 
-from symbolic_sequence import Token, TokenStream, ToolCallError, ToolRegistry
+from symbolic_sequence import Token, TokenStream, ToolRegistry
 
 
 class ToolRegistryTests(unittest.TestCase):
@@ -129,8 +129,10 @@ class ToolRegistryTests(unittest.TestCase):
             ),
         )
 
-        with self.assertRaises(ToolCallError):
-            self.registry.dispatch(stream)
+        results = self.registry.dispatch(stream)
+
+        self.assertEqual(1, len(results))
+        self.assertEqual("error", results[0].value["status"])
 
     def test_duplicate_sequential_argument_is_rejected(self):
         stream = TokenStream()
@@ -151,8 +153,10 @@ class ToolRegistryTests(unittest.TestCase):
             ),
         )
 
-        with self.assertRaises(ToolCallError):
-            self.registry.dispatch(stream)
+        results = self.registry.dispatch(stream)
+
+        self.assertEqual(1, len(results))
+        self.assertEqual("error", results[0].value["status"])
 
     def test_tool_call_in_user_turn_is_not_executed(self):
         stream = TokenStream()
@@ -202,8 +206,11 @@ class ToolRegistryTests(unittest.TestCase):
             '<tool_call> add {"left":2} </tool_call>',
         )
 
-        with self.assertRaises(ToolCallError):
-            self.registry.dispatch(stream)
+        results = self.registry.dispatch(stream)
+
+        self.assertEqual(1, len(results))
+        self.assertEqual("error", results[0].value["status"])
+        self.assertIn("Missing required fields", results[0].value["error"])
 
     def test_unknown_tool_rejects_call(self):
         stream = TokenStream()
@@ -212,8 +219,11 @@ class ToolRegistryTests(unittest.TestCase):
             '<tool_call> delete_everything {} </tool_call>',
         )
 
-        with self.assertRaises(ToolCallError):
-            self.registry.dispatch(stream)
+        results = self.registry.dispatch(stream)
+
+        self.assertEqual(1, len(results))
+        self.assertEqual("error", results[0].value["status"])
+        self.assertIn("Unknown tool", results[0].value["error"])
 
     def test_malformed_json_rejects_call(self):
         stream = TokenStream()
@@ -222,8 +232,11 @@ class ToolRegistryTests(unittest.TestCase):
             "<tool_call> add {not-json} </tool_call>",
         )
 
-        with self.assertRaises(ToolCallError):
-            self.registry.dispatch(stream)
+        results = self.registry.dispatch(stream)
+
+        self.assertEqual(1, len(results))
+        self.assertEqual("error", results[0].value["status"])
+        self.assertIn("Invalid JSON", results[0].value["error"])
 
 
 if __name__ == "__main__":
