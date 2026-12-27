@@ -11,6 +11,8 @@ from dataclasses import dataclass
 from typing import TypeAlias
 
 from .inference import Atom, InferenceEngine
+from .ir import IRBuilder
+from .ir_executor import IRExecutor
 from .stream import TokenStream
 from .tokens import Token
 
@@ -150,6 +152,7 @@ class SymbolicContinuation:
         knowledge: InferenceEngine | None = None,
         stream: TokenStream | None = None,
         rule_provider: Callable[[Expression], Iterable[SequenceRewriteRule]] | None = None,
+        premise_backend: str = "engine",
     ) -> None:
         if not isinstance(goal, Expression):
             raise TypeError("A continuation goal must be an Expression.")
@@ -177,11 +180,18 @@ class SymbolicContinuation:
 
         if rule_provider is not None and not callable(rule_provider):
             raise TypeError("Rule provider must be callable.")
+        if premise_backend not in ("engine", "ir"):
+            raise ValueError("Premise backend must be 'engine' or 'ir'.")
 
         self._maximum_expansions = maximum_expansions
         self._maximum_depth = maximum_depth
         self._knowledge = knowledge
         self._rule_provider = rule_provider
+        # The IR backend snapshots the knowledge base when the continuation is created.
+        # Facts or rules added to the engine afterwards are not seen by this continuation.
+        self._premise_executor: IRExecutor | None = None
+        if premise_backend == "ir" and knowledge is not None:
+            self._premise_executor = IRExecutor(IRBuilder().build(knowledge.facts(), knowledge.rules()))
         self.stream = stream if stream is not None else TokenStream()
         self._branches: tuple[_Branch, ...] = (_Branch((goal,), ()),)
         self._generated: tuple[Token, ...] = ()
@@ -384,11 +394,16 @@ class SymbolicContinuation:
         for premise in premises:
             next_solutions: list[Substitution] = []
             for substitution in solutions:
-                query = _instantiate_atom(premise, substitution)
-                if query is None:
+                query_text = _instantiate_atom(premise, substitution)
+                if query_text is None:
                     continue
+                if self._premise_executor is not None:
+                    query_atom = _instantiate_query_atom(premise, substitution)
+                    answers = self._premise_executor.query(query_atom)
+                else:
+                    answers = self._knowledge.query(query_text)
 
-                for answer in self._knowledge.query(query):
+                for answer in answers:
                     merged = dict(substitution)
                     valid = True
                     for variable, value in answer.items():
@@ -437,6 +452,23 @@ def _instantiate_atom(atom: Atom, substitution: Substitution) -> str | None:
         else:
             arguments.append(argument)
     return f"{atom.predicate}({', '.join(arguments)})"
+
+
+def _instantiate_query_atom(atom: Atom, substitution: Substitution) -> Atom:
+    """Build the premise query as an Atom, matching ``_instantiate_atom``'s argument resolution."""
+    arguments: list[str] = []
+    for argument in atom.arguments:
+        if argument.startswith("?"):
+            value = _walk_term(Variable(argument[1:]), substitution)
+            if isinstance(value, Variable):
+                arguments.append(f"?{value.name}")
+            elif isinstance(value, str):
+                arguments.append(value)
+            else:
+                raise TypeError("A premise argument must resolve to a term or variable.")
+        else:
+            arguments.append(argument)
+    return Atom(atom.predicate, tuple(arguments))
 
 
 def _variables(expression: Expression) -> set[str]:
