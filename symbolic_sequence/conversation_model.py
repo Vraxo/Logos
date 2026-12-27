@@ -316,6 +316,20 @@ class SymbolicConversationModel:
                 child_path = nested_arguments.get("path")
                 if not isinstance(base_path, str) or not base_path or not isinstance(child_path, str) or not child_path:
                     raise RuntimeError("The preceding tool result cannot ground the requested container path.")
+                if goal.get("kind") == "file_read" and isinstance(result_value, Mapping):
+                    entries = result_value.get("entries")
+                    if isinstance(entries, list):
+                        first_component = Path(child_path).parts[0] if Path(child_path).parts else ""
+                        inspected_file = any(
+                            isinstance(entry, Mapping)
+                            and entry.get("name") == first_component
+                            and entry.get("type") == "file"
+                            for entry in entries
+                        )
+                        if not inspected_file:
+                            raise RuntimeError(
+                                f"The requested file {first_component!r} was not present in the inspected directory."
+                            )
                 nested_arguments["path"] = f"{base_path.rstrip('/')}/{child_path.lstrip('/')}"
             goal_arguments.update(nested_arguments)
 
@@ -952,6 +966,30 @@ class SymbolicConversationModel:
                         Terminal("operation"),
                         Terminal("failed"),
                         Terminal("."),
+                        Terminal("</turn>"),
+                    ),
+                ),
+            )
+        if result.get("status") == "read" and isinstance(result.get("content"), str):
+            return (
+                SequenceRewriteRule(
+                    "report-read-file",
+                    expression,
+                    (
+                        Terminal("<assistant>"),
+                        *(Terminal(token.value) for token in tokenize_text(result["content"])),
+                        Terminal("</turn>"),
+                    ),
+                ),
+            )
+        if result.get("status") == "listed" and isinstance(result.get("entries"), list):
+            return (
+                SequenceRewriteRule(
+                    "report-directory-listing",
+                    expression,
+                    (
+                        Terminal("<assistant>"),
+                        Terminal(json.dumps(result["entries"], ensure_ascii=False)),
                         Terminal("</turn>"),
                     ),
                 ),

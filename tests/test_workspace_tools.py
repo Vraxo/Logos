@@ -100,6 +100,87 @@ class WorkspaceToolTests(unittest.TestCase):
             self.assertEqual({"status": "created", "path": "project"}, executed[0].value)
             self.assertTrue((Path(workspace) / "project").is_dir())
 
+    def test_natural_language_directory_listing_generates_and_executes_tool(self):
+        with TemporaryDirectory() as workspace:
+            directory = Path(workspace) / "project"
+            directory.mkdir()
+            (directory / "README.md").write_text("inspected content", encoding="utf-8")
+            model = SymbolicConversationModel()
+            register_workspace_tools(model, workspace)
+
+            result = model.respond_to("List the directory named project.")
+
+            self.assertEqual("complete", result.status)
+            self.assertEqual("tool_call", result.response_type)
+            self.assertEqual("list_directory", result.tool_name)
+            executed = model.dispatch_tools()
+            self.assertEqual("listed", executed[0].value["status"])
+            self.assertEqual(
+                [{"name": "README.md", "type": "file"}],
+                executed[0].value["entries"],
+            )
+
+    def test_natural_language_file_read_generates_and_executes_tool(self):
+        with TemporaryDirectory() as workspace:
+            target = Path(workspace) / "notes.txt"
+            target.write_text("read this", encoding="utf-8")
+            model = SymbolicConversationModel()
+            register_workspace_tools(model, workspace)
+
+            result = model.respond_to("Read the file named notes.txt.")
+
+            self.assertEqual("complete", result.status)
+            self.assertEqual("tool_call", result.response_type)
+            self.assertEqual("read_file", result.tool_name)
+            executed = model.dispatch_tools()
+            self.assertEqual(
+                {"status": "read", "path": "notes.txt", "content": "read this"},
+                executed[0].value,
+            )
+
+    def test_natural_language_inspection_then_read_uses_listed_entries(self):
+        with TemporaryDirectory() as workspace:
+            directory = Path(workspace) / "project"
+            directory.mkdir()
+            target = directory / "README.md"
+            target.write_text("grounded by inspection", encoding="utf-8")
+            model = SymbolicConversationModel()
+            register_workspace_tools(model, workspace)
+
+            result = model.respond_to(
+                "List the directory named project, then read the file named README.md inside it."
+            )
+
+            self.assertEqual("complete", result.status)
+            self.assertEqual("tool_call", result.response_type)
+            self.assertEqual("list_directory", result.tool_name)
+            result = finish_tool_sequence(model, result)
+
+            self.assertEqual("complete", result.status)
+            self.assertEqual("tool_result", result.response_type)
+            self.assertEqual("grounded by inspection", target.read_text(encoding="utf-8"))
+            values = model.stream.values()
+            self.assertEqual(2, values.count("<tool_call>"))
+            self.assertEqual(2, values.count("<tool_result>"))
+            self.assertIn("grounded by inspection", result.text)
+
+    def test_natural_language_read_rejects_file_absent_from_inspected_directory(self):
+        with TemporaryDirectory() as workspace:
+            directory = Path(workspace) / "project"
+            directory.mkdir()
+            model = SymbolicConversationModel()
+            register_workspace_tools(model, workspace)
+
+            result = model.respond_to(
+                "List the directory named project, then read the file named missing.txt inside it."
+            )
+            self.assertEqual("list_directory", result.tool_name)
+
+            with self.assertRaisesRegex(RuntimeError, "not present in the inspected directory"):
+                finish_tool_sequence(model, result)
+
+            self.assertEqual(1, model.stream.values().count("<tool_call>"))
+
     def test_sequential_actions_use_the_first_tool_result_to_ground_the_second(self):
         with TemporaryDirectory() as workspace:
             model = SymbolicConversationModel()
