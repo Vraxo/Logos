@@ -84,6 +84,22 @@ decision belongs with Phase 4's proof storage, and it is not made here.
 Phase 2 is only partly complete. Only atomic queries are covered. The
 continuation, grammar, and dialogue layers are not yet on the IR.
 
+## Nested term encoding (`ir_terms.py`)
+
+The continuation kernel works on nested terms: string constants, `Variable`
+values, and `Expression` trees. `TermTable` stores them as flat records. Each
+node is a constant, a variable, or an expression with argument node IDs. The
+table is append-only and interned, so identical subterms share a node. Every
+argument refers to an earlier node, so the structure is acyclic by construction.
+Validation rejects forward references, arguments on leaves, unknown kinds, bad
+offsets, and variable or expression names containing whitespace. Decoding
+returns values equal to the originals.
+
+This is an encoding only. Unification and rewriting remain in
+`symbolic_continuation.py`. The encoding is a prerequisite for moving the
+rewrite kernel onto the IR. It is not yet part of `ExecutionState`, and its
+version number is separate from the program format.
+
 ## Continuation premises on the IR (first slice)
 
 `SymbolicContinuation(..., premise_backend="ir")` evaluates rule premises with
