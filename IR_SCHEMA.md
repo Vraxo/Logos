@@ -100,6 +100,23 @@ This is an encoding only. Unification and rewriting remain in
 rewrite kernel onto the IR. It is not yet part of `ExecutionState`, and its
 version number is separate from the program format.
 
+## Rewrite-rule encoding (`ir_rules.py`)
+
+`RuleTable` encodes `SequenceRewriteRule` values over one shared `TermTable`.
+The pattern and each replacement symbol are term nodes. Replacements carry a
+kind: a literal terminal, a variable terminal, or an expression. Each premise
+atom is stored as an expression node, with `?x` mapped to `Variable("x")`.
+Decoding goes through the rule's normal constructor, so the rule's own checks,
+including that every replacement variable is bound, apply again. Round-trips
+are exact on the continuation test rules.
+
+Encoding only. Matching and rewriting remain in `symbolic_continuation.py`.
+Structural checks in `RuleTable` cover kinds, node references, offsets, and
+blank names. Rule-level invariants are enforced by `SequenceRewriteRule` on
+decode and at construction. Interned nodes mean that a corrupted table cannot
+be built by renaming a single variable, so there is no separate test for that
+path.
+
 ## Continuation premises on the IR (first slice)
 
 `SymbolicContinuation(..., premise_backend="ir")` evaluates rule premises with
