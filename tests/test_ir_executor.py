@@ -174,3 +174,85 @@ class IRProofTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class IRAdversarialParityTests(unittest.TestCase):
+    """Phase 2 exit criterion: adversarial cases must match the engine exactly."""
+
+    def _both(self, engine, query):
+        program = IRBuilder().build(engine.facts(), engine.rules())
+        return IRExecutor(program).query(query), engine.query_atom(query)
+
+    def assertSame(self, engine, query):
+        ir_answers, engine_answers = self._both(engine, parse_atom(query))
+        self.assertEqual(ir_answers, engine_answers, query)
+        return engine_answers
+
+    def test_variable_aliasing_across_premises(self):
+        engine = InferenceEngine()
+        for fact in ("p(a, a)", "p(a, b)", "p(b, b)", "q(a)", "q(b)"):
+            engine.add_fact(fact)
+        engine.add_rule("same(?x) <- p(?x, ?x), q(?x)")
+        engine.add_rule("link(?x, ?y) <- p(?x, ?z), p(?z, ?y)")
+        self.assertSame(engine, "same(?v)")
+        self.assertSame(engine, "same(a)")
+        self.assertSame(engine, "link(?u, ?w)")
+        self.assertSame(engine, "link(?u, ?u)")
+
+    def test_conflicting_evidence_keeps_every_answer(self):
+        engine = InferenceEngine()
+        for fact in ("color(sky, blue)", "color(sky, grey)", "color(sea, blue)"):
+            engine.add_fact(fact)
+        engine.add_rule("claim(?x, ?c) <- color(?x, ?c)")
+        engine.add_rule("claim(?x, ?c) <- color(?x, ?c), color(?x, ?d)")
+        answers = self.assertSame(engine, "claim(sky, ?c)")
+        self.assertGreaterEqual(len(answers), 2)
+
+    def test_missing_and_empty_relations(self):
+        engine = InferenceEngine()
+        engine.add_rule("reach(?x) <- edge(?x, ?y)")
+        self.assertSame(engine, "reach(?x)")
+        self.assertSame(engine, "edge(a, ?y)")
+        self.assertSame(engine, "unknown(?x, ?y, ?z)")
+
+    def test_arity_mismatch_queries_match_engine(self):
+        engine = InferenceEngine()
+        engine.add_fact("p(a, b)")
+        for query in ("p(a)", "p(a, b, c)"):
+            try:
+                engine_answers = engine.query_atom(parse_atom(query))
+            except Exception as error:  # noqa: BLE001 - we compare the failure mode itself
+                engine_answers = type(error)
+            program = IRBuilder().build(engine.facts(), engine.rules())
+            try:
+                ir_answers = IRExecutor(program).query(parse_atom(query))
+            except Exception as error:  # noqa: BLE001
+                ir_answers = type(error)
+            self.assertEqual(ir_answers, engine_answers, query)
+
+    def test_deep_recursion_matches_engine(self):
+        engine = InferenceEngine()
+        for index in range(60):
+            engine.add_fact(f"parent(n{index}, n{index + 1})")
+        engine.add_rule("ancestor(?x, ?y) <- parent(?x, ?y)")
+        engine.add_rule("ancestor(?x, ?z) <- parent(?x, ?y), ancestor(?y, ?z)")
+        answers = self.assertSame(engine, "ancestor(n0, ?d)")
+        self.assertEqual(len(answers), 60)
+
+    def test_multiple_derivations_of_one_answer(self):
+        engine = InferenceEngine()
+        for fact in ("edge(a, b)", "edge(b, c)", "edge(a, c)"):
+            engine.add_fact(fact)
+        engine.add_rule("path(?x, ?y) <- edge(?x, ?y)")
+        engine.add_rule("path(?x, ?z) <- edge(?x, ?y), edge(?y, ?z)")
+        answers = self.assertSame(engine, "path(a, ?t)")
+        # The contract is one derivation per answer, not one per proof path.
+        # path(a, c) has two derivations but is a single answer.
+        program = IRBuilder().build(engine.facts(), engine.rules())
+        executor = IRExecutor(program)
+        trees = executor.query_with_proofs(parse_atom("path(a, c)"))
+        self.assertEqual(len(trees), 1)
+        for _, tree in executor.query_with_proofs(parse_atom("path(a, ?t)")):
+            executor.verify_proof(tree)
+        self.assertEqual(len(executor.query_with_proofs(parse_atom("path(a, ?t)"))), len(answers))
+        self.assertTrue(answers)

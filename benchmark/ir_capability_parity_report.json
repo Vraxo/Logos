@@ -1,0 +1,19 @@
+{
+  "cases": 81,
+  "identical": 81,
+  "mismatches": [],
+  "by_mode": {
+    "continuation": {
+      "cases": 8,
+      "mismatches": 0
+    },
+    "dialogue": {
+      "cases": 69,
+      "mismatches": 0
+    },
+    "goal": {
+      "cases": 4,
+      "mismatches": 0
+    }
+  }
+}

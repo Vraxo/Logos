@@ -152,6 +152,39 @@ class TermTableBuilder:
             return self._node(KIND_EXPRESSION, self._name(term.name), args)
         raise TypeError("Terms must be strings, Variables, or Expressions.")
 
+    @classmethod
+    def seeded(cls, table: TermTable) -> TermTableBuilder:
+        """Start from an existing table, keeping every node ID unchanged."""
+        builder = cls()
+        builder._name_list = list(table.names)
+        builder._names = {name: index for index, name in enumerate(table.names)}
+        for node in range(len(table.kinds)):
+            args = table.node_args(node)
+            key = (table.kinds[node], table.text[node], args)
+            builder._nodes.setdefault(key, node)
+            builder._kinds.append(table.kinds[node])
+            builder._text.append(table.text[node])
+            builder._arg_rows.append(args)
+        return builder
+
+    def kind(self, node: int) -> int:
+        return self._kinds[node]
+
+    def name(self, node: int) -> str:
+        return self._name_list[self._text[node]]
+
+    def args(self, node: int) -> tuple[int, ...]:
+        return self._arg_rows[node]
+
+    def string(self, text: str) -> int:
+        return self._node(KIND_STRING, self._name(text), ())
+
+    def variable(self, name: str) -> int:
+        return self._node(KIND_VARIABLE, self._name(name), ())
+
+    def expression(self, name: str, args: Iterable[int]) -> int:
+        return self._node(KIND_EXPRESSION, self._name(name), tuple(args))
+
     def build(self) -> TermTable:
         offsets = [0]
         flat: list[int] = []

@@ -129,14 +129,48 @@ variables, and premise-free rules.
 
 Limits of this slice:
 
-- Only premise queries use the IR. The rewrite kernel, nested `Expression`
-  terms, and token decisions remain in Python. Nested expressions have no IR
-  encoding yet.
-- The IR backend snapshots the knowledge base when the continuation is
-  created. Facts or rules added to the engine afterwards are not seen.
+- The continuation kernel is IR-native only when `IRSymbolicContinuation` is
+  constructed directly. Production code still uses `SymbolicContinuation`.
+  The capability parity script swaps the IR kernel in at test time.
+- The `premise_backend="ir"` option on `SymbolicContinuation` still snapshots
+  the knowledge base at construction. Only `IRSymbolicContinuation` reads
+  knowledge lazily.
 - The IR requires each predicate to have one arity. The engine accepts mixed
   arities, so a knowledge base with `owns/2` and `owns/1` fails loudly under
   the IR backend.
+
+## IR-native continuation kernel (`ir_continuation.py`)
+
+`IRSymbolicContinuation` runs the same algorithm as `SymbolicContinuation` over
+IR term nodes. Rules come from `encode_rules`, and provider rules are encoded
+the same way at each expansion. Premises are answered by `IRExecutor`.
+
+It is opt-in and separate. `SymbolicContinuation` is unchanged. Its interface
+matches the one the conversation model uses: `inspect_next`, `predict_next_token`,
+`advance`, `generated`, `is_complete`, and `stream`.
+
+The one intended difference from the engine path is when knowledge is read.
+Premise knowledge is snapshotted lazily, on the first premise query of each
+`inspect_next` or `advance` call. The engine reads live knowledge on every
+query. The two agree because the knowledge base does not change within one call.
+The tests check facts added between calls.
+
+Parity evidence:
+
+- `tests/test_ir_continuation.py`: scenario tests, plus 150 seeded random
+  programs with premises and knowledge bases. Both kernels must produce identical
+  decisions, tokens, alternatives, derivation counts, proof text, and exception
+  types.
+- `benchmark/ir_capability_parity.py` swaps the IR kernel into the conversation
+  model and the static language prefix model, then runs all 81 capability cases
+  through both kernels. Responses and traces must match exactly. The full run
+  is recorded in `benchmark/ir_capability_parity_report.json` (81 of 81 identical:
+  8 continuation, 69 dialogue, 4 goal). `tests/test_ir_capability_parity.py` runs
+  the four fast continuation cases.
+
+Speed: on the continuation cases the IR kernel runs at about the same speed as
+the Python kernel. This is a CPU Python implementation, with no acceleration.
+The IR kernel is not faster yet.
 
 ## Overhead measurement
 
