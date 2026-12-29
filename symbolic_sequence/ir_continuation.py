@@ -14,15 +14,17 @@ Rules from ``rule_provider`` are called once per expanded expression, exactly
 like the Python kernel. Each returned rule is encoded with ``encode_rules`` and
 translated into the shared arena. Premises are answered from a snapshot of the
 knowledge base taken lazily, at the first premise query of each ``inspect_next``
-or ``advance`` call. The Python kernel reads the live engine, and within one call
+or ``advance`` call. A predicate used with several arities is keyed by
+(name, arity), which the engine's matching already requires. The Python kernel reads the live engine, and within one call
 the engine does not change, so the answers match.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
+from time import perf_counter
 from typing import Callable, Iterable
 
-from .inference import Atom, InferenceEngine
+from .inference import Atom, InferenceEngine, Rule
 from .ir import IRBuilder
 from .ir_executor import IRExecutor
 from .ir_rules import REPLACEMENT_EXPRESSION, REPLACEMENT_LITERAL, REPLACEMENT_VARIABLE, RuleTable, encode_rules
@@ -30,6 +32,37 @@ from .ir_terms import KIND_EXPRESSION, KIND_STRING, KIND_VARIABLE, TermTableBuil
 from .stream import TokenStream
 from .symbolic_continuation import ContinuationDecision, Expression, SequenceRewriteRule, Variable
 from .tokens import Token
+
+
+def knowledge_to_ir(knowledge: InferenceEngine):
+    """Build an IR program for knowledge that may use one predicate with several arities.
+
+    The IR allows one arity per predicate name. The engine matches a query only
+    against facts and rule heads with the same name and arity, so each
+    (name, arity) pair can be given its own generated predicate name without
+    changing any answer. The generated names avoid every name already in use.
+    Returns the program and the mapping from (name, arity) to IR predicate name.
+    """
+    facts, rules = knowledge.facts(), knowledge.rules()
+    taken = {atom.predicate for atom in facts} | {
+        atom.predicate for rule in rules for atom in (rule.head, *rule.body)
+    }
+    identifiers: dict[tuple[str, int], str] = {}
+    counter = 0
+
+    def identifier(atom: Atom) -> Atom:
+        nonlocal counter
+        key = (atom.predicate, len(atom.arguments))
+        if key not in identifiers:
+            while f"pred{counter}" in taken:
+                counter += 1
+            identifiers[key] = f"pred{counter}"
+            counter += 1
+        return Atom(identifiers[key], atom.arguments)
+
+    keyed_facts = tuple(identifier(atom) for atom in facts)
+    keyed_rules = tuple(Rule(identifier(rule.head), tuple(identifier(atom) for atom in rule.body)) for rule in rules)
+    return IRBuilder().build(keyed_facts, keyed_rules), identifiers
 
 
 @dataclass(frozen=True, slots=True)
@@ -95,6 +128,12 @@ class IRSymbolicContinuation:
         self._knowledge = knowledge
         self._rule_provider = rule_provider
         self._premise_executor: IRExecutor | None = None  # Built lazily per call; see _begin_call.
+        self._premise_identifiers: dict[tuple[str, int], str] = {}
+        # Measurement counters, read through ``diagnostics``. They never affect results.
+        self._executor_builds = 0
+        self._provider_calls = 0
+        self._provided_rules_encoded = 0
+        self._conversion_seconds = 0.0
         self.stream = stream if stream is not None else TokenStream()
         goal_node = self._arena.add(goal)
         self._branches: tuple[_Branch, ...] = (_Branch(((REPLACEMENT_EXPRESSION, goal_node),), ()),)
@@ -110,6 +149,16 @@ class IRSymbolicContinuation:
     @property
     def is_complete(self) -> bool:
         return self._completed
+
+    @property
+    def diagnostics(self) -> dict[str, int]:
+        """Counts of IR work done so far: executor builds, provider calls, and encoded provider rules."""
+        return {
+            "premise_executor_builds": self._executor_builds,
+            "provider_calls": self._provider_calls,
+            "provided_rules_encoded": self._provided_rules_encoded,
+            "conversion_seconds": self._conversion_seconds,
+        }
 
     def _begin_call(self) -> None:
         self._premise_executor = None
@@ -210,9 +259,11 @@ class IRSymbolicContinuation:
         next_ancestors = ancestors | {node}
         available = self._rules
         if self._rule_provider is not None:
+            self._provider_calls += 1
             provided = tuple(self._rule_provider(self._to_term(node)))
             if any(not isinstance(rule, SequenceRewriteRule) for rule in provided):
                 raise TypeError("A rule provider must return SequenceRewriteRule instances.")
+            self._provided_rules_encoded += len(provided)
             available = (*available, *(self._encode_provided(rule) for rule in provided))
         for rule in available:
             substitution = self._unify(rule.pattern, node, {})
@@ -238,7 +289,11 @@ class IRSymbolicContinuation:
         if self._knowledge is None:
             return ()
         if self._premise_executor is None:
-            self._premise_executor = IRExecutor(IRBuilder().build(self._knowledge.facts(), self._knowledge.rules()))
+            self._executor_builds += 1
+            started = perf_counter()
+            program, self._premise_identifiers = knowledge_to_ir(self._knowledge)
+            self._premise_executor = IRExecutor(program)
+            self._conversion_seconds += perf_counter() - started
 
         solutions: list[dict[str, int]] = [dict(initial)]
         for premise in premises:
@@ -248,7 +303,7 @@ class IRSymbolicContinuation:
                 if instance is None:
                     continue
                 predicate, arguments = instance
-                for answer in self._premise_executor.query(Atom(predicate, arguments)):
+                for answer in self._query_premise(predicate, arguments):
                     merged = dict(substitution)
                     valid = True
                     for variable, value in answer.items():
@@ -264,6 +319,12 @@ class IRSymbolicContinuation:
             if not solutions:
                 break
         return tuple(solutions)
+
+    def _query_premise(self, predicate: str, arguments: tuple[str, ...]):
+        identifier = self._premise_identifiers.get((predicate, len(arguments)))
+        if identifier is None:
+            return ()  # No fact or rule head has this name and arity, so the engine finds nothing either.
+        return self._premise_executor.query(Atom(identifier, arguments))
 
     # ----- term operations on nodes ----------------------------------------
 

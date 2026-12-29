@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 from typing import Any, Mapping
 
+from .continuation_backend import DEFAULT_BACKEND, create_continuation, validate_backend
 from .inference import Atom, InferenceEngine
 from .stream import TokenStream
 from .symbolic_continuation import Expression, SequenceRewriteRule, SymbolicContinuation, Terminal
@@ -114,9 +115,11 @@ class SymbolicLanguageContinuation:
         knowledge: Mapping[str, Any] | None = None,
         *,
         inference: InferenceEngine | None = None,
+        continuation_backend: str = DEFAULT_BACKEND,
     ) -> None:
         if knowledge is None:
             knowledge = self._load_default_knowledge()
+        self._continuation_backend = validate_backend(continuation_backend)
         if inference is not None and not isinstance(inference, InferenceEngine):
             raise TypeError("Language knowledge must be an InferenceEngine.")
         self.knowledge = inference if inference is not None else InferenceEngine()
@@ -673,6 +676,11 @@ class SymbolicLanguageContinuation:
         """Full unresolved suffixes from the most recent prefix ambiguity."""
         return self._prefix_candidates
 
+    @property
+    def continuation_backend(self) -> str:
+        """Name of the kernel used for prefix continuation: ``"python"`` or ``"ir"``."""
+        return self._continuation_backend
+
     def continuation_for_prefix(
         self,
         stream: TokenStream,
@@ -681,7 +689,8 @@ class SymbolicLanguageContinuation:
         if not isinstance(stream, TokenStream):
             raise TypeError("Prefix continuation requires a TokenStream.")
         self._prefix_candidates = ()
-        return SymbolicContinuation(
+        return create_continuation(
+            self._continuation_backend,
             Expression("LanguagePrefix"),
             (),
             stream=stream,

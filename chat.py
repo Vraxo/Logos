@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 from collections.abc import Callable
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from symbolic_sequence import (
     SymbolicConversationModel,
     SymbolicLanguageContinuation,
 )
+from symbolic_sequence.continuation_backend import BACKENDS, DEFAULT_BACKEND
 from symbolic_sequence.tokens import Token, render
 from symbolic_sequence.tool_execution import finish_tool_sequence
 from workspace_tools import register_workspace_tools
@@ -69,8 +71,9 @@ def run_chat(
     *,
     color: bool = False,
     workspace: Path | str | None = None,
+    continuation_backend: str = DEFAULT_BACKEND,
 ) -> int:
-    model = SymbolicConversationModel()
+    model = SymbolicConversationModel(continuation_backend=continuation_backend)
     register_workspace_tools(model, workspace)
     engine = model.knowledge
 
@@ -309,8 +312,16 @@ def _supports_color() -> bool:
     return bool(getattr(sys.stdout, "isatty", lambda: False)())
 
 
-def main() -> int:
-    return run_chat(input, print, color=_supports_color())
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Interactive symbolic-sequence chat.")
+    parser.add_argument(
+        "--continuation-backend",
+        choices=BACKENDS,
+        default=DEFAULT_BACKEND,
+        help="Symbolic kernel: 'python' (reference, default) or 'ir' (opt-in canonical-IR kernel).",
+    )
+    args = parser.parse_args(argv)
+    return run_chat(input, print, color=_supports_color(), continuation_backend=args.continuation_backend)
 
 
 if __name__ == "__main__":

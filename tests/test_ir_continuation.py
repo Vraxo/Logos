@@ -288,5 +288,90 @@ class IRContinuationProviderAndLiveKnowledgeTests(unittest.TestCase):
         self.assertEqual(ir_kernel.generated, engine_kernel.generated)
 
 
+class IRContinuationMixedArityTests(unittest.TestCase):
+    """The IR allows one arity per predicate name. The engine allows several, and the models use them."""
+
+    def test_same_name_with_two_arities_matches_engine(self):
+        knowledge = InferenceEngine()
+        knowledge.add_fact("owns(Mira, bicycle)")
+        knowledge.add_fact("owns(Mira, bicycle, garage)")
+        rules = (
+            SequenceRewriteRule(
+                "pair-claim",
+                Expression("Says", (Variable("who"),)),
+                (Terminal(Variable("thing")),),
+                premises=(Atom("owns", ("?who", "?thing")),),
+            ),
+            SequenceRewriteRule(
+                "triple-claim",
+                Expression("Says", (Variable("who"),)),
+                (Terminal(Variable("place")),),
+                premises=(Atom("owns", ("?who", "?thing", "?place")),),
+            ),
+        )
+        engine_rows, ir_rows = _both(Expression("Says", ("Mira",)), rules, knowledge=knowledge)
+        self.assertEqual(ir_rows, engine_rows)
+        # Both arities contribute, and their first tokens conflict, so the decision is ambiguous.
+        first_status, first_token, first_alternatives = ir_rows[0][0][1][:3]
+        self.assertEqual(first_status, "ambiguous")
+        self.assertEqual(first_alternatives, ("bicycle", "garage"))
+
+    def test_arity_with_no_facts_is_blocked_like_the_engine(self):
+        knowledge = InferenceEngine()
+        knowledge.add_fact("owns(Mira, bicycle)")
+        rules = (
+            SequenceRewriteRule(
+                "wrong-arity",
+                Expression("Says", (Variable("who"),)),
+                (Terminal("x"),),
+                premises=(Atom("owns", ("?who", "?a", "?b")),),
+            ),
+        )
+        engine_rows, ir_rows = _both(Expression("Says", ("Mira",)), rules, knowledge=knowledge)
+        self.assertEqual(ir_rows, engine_rows)
+        self.assertEqual(ir_rows[0][0][1][0], "blocked")
+
+    def test_randomized_mixed_arity_knowledge_matches_engine(self):
+        rng = random.Random(20261229)
+        mixed_predicates = {"owns": (1, 2, 3), "near": (1, 2), "p": (1, 2)}
+        compared = 0
+        for _ in range(120):
+            knowledge = InferenceEngine()
+            for _ in range(rng.randint(1, 8)):
+                name = rng.choice(list(mixed_predicates))
+                arity = rng.choice(mixed_predicates[name])
+                knowledge.add_fact(f"{name}({', '.join(rng.choice(CONSTANTS) for _ in range(arity))})")
+            rules = []
+            for index in range(rng.randint(1, 3)):
+                premises = []
+                variables = []
+                for _ in range(rng.randint(1, 2)):
+                    name = rng.choice(list(mixed_predicates))
+                    arity = rng.choice(mixed_predicates[name])
+                    arguments = tuple(
+                        f"?{rng.choice(VARIABLES)}" if rng.random() < 0.7 else rng.choice(CONSTANTS)
+                        for _ in range(arity)
+                    )
+                    variables.extend(a[1:] for a in arguments if a.startswith("?"))
+                    premises.append(Atom(name, arguments))
+                if not variables:
+                    continue
+                bound = sorted(set(variables))
+                rules.append(SequenceRewriteRule(
+                    f"mixed-{index}",
+                    Expression("Says", (Variable(bound[0]),)),
+                    (Terminal(Variable(bound[0])),),
+                    tuple(premises),
+                ))
+            if not rules:
+                continue
+            goal = Expression("Says", (rng.choice(CONSTANTS),))
+            (engine_rows, engine_tokens), (ir_rows, ir_tokens) = _both(goal, tuple(rules), knowledge=knowledge)
+            self.assertEqual(ir_rows, engine_rows)
+            self.assertEqual(ir_tokens, engine_tokens)
+            compared += len(engine_rows)
+        self.assertGreater(compared, 100)
+
+
 if __name__ == "__main__":
     unittest.main()

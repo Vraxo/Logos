@@ -1,10 +1,12 @@
-"""Run every capability case through both continuation kernels and compare.
+"""Run every capability case through both continuation backends and compare.
 
 Phase 2 exit criterion: existing capability cases must keep identical behavior
-and trace semantics. This script swaps the IR kernel into the conversation model
-and the static language prefix model at their construction sites. Then it runs
-each case from ``benchmark/cases.json`` through the same path as the benchmark
-runner, once with each kernel, and compares responses and traces exactly.
+and trace semantics. Each case runs through the public API
+``SymbolicConversationModel(continuation_backend=...)``, once with ``"python"``
+and once with ``"ir"``. Responses and traces must match exactly.
+
+This script is parity evidence only. It does not approve any behavior.
+Approval is a separate human review step.
 
 Usage: python benchmark/ir_capability_parity.py [--output report.json]
 """
@@ -13,62 +15,25 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from contextlib import contextmanager
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-import benchmark  # noqa: E402
-import symbolic_sequence.conversation_model as conversation_model  # noqa: E402
-import symbolic_sequence.static_language as static_language  # noqa: E402
-from symbolic_sequence.ir_continuation import IRSymbolicContinuation  # noqa: E402
-from symbolic_sequence.symbolic_continuation import SymbolicContinuation  # noqa: E402
+import benchmark  # noqa: E402  (root-level benchmark.py; benchmark/ is a data directory)
 
 
-class _IRKernelMeta(type):
-    """Make ``isinstance(x, Shim)`` accept IR kernels, as the model's type check expects."""
-
-    def __instancecheck__(cls, instance):
-        return isinstance(instance, (IRSymbolicContinuation, SymbolicContinuation))
-
-
-class _IRKernelShim(metaclass=_IRKernelMeta):
-    def __new__(cls, *args, **kwargs):
-        return IRSymbolicContinuation(*args, **kwargs)
-
-
-@contextmanager
-def kernel(name: str):
-    if name == "python":
-        yield
-        return
-    if name != "ir":
-        raise ValueError(f"Unknown kernel: {name}")
-    saved = (conversation_model.SymbolicContinuation, static_language.SymbolicContinuation)
-    conversation_model.SymbolicContinuation = _IRKernelShim
-    static_language.SymbolicContinuation = _IRKernelShim
-    try:
-        yield
-    finally:
-        conversation_model.SymbolicContinuation, static_language.SymbolicContinuation = saved
-
-
-def run_all(name: str, cases) -> dict:
+def run_all(backend: str, cases) -> dict:
     results = {}
-    with kernel(name):
-        for case in cases:
-            responses, trace = benchmark.run_case_with_trace(case)
-            results[case["id"]] = {"responses": responses, "trace": trace}
+    for case in cases:
+        responses, trace = benchmark.run_case_with_trace(case, continuation_backend=backend)
+        results[case["id"]] = {"responses": responses, "trace": trace}
     return results
 
 
 def compare(python_results: dict, ir_results: dict) -> dict:
-    mismatches = []
-    for case_id in python_results:
-        if python_results[case_id] != ir_results.get(case_id):
-            mismatches.append(case_id)
+    mismatches = [case_id for case_id in python_results if python_results[case_id] != ir_results.get(case_id)]
     return {"cases": len(python_results), "identical": len(python_results) - len(mismatches), "mismatches": mismatches}
 
 
