@@ -147,11 +147,12 @@ It is opt-in and separate. `SymbolicContinuation` is unchanged. Its interface
 matches the one the conversation model uses: `inspect_next`, `predict_next_token`,
 `advance`, `generated`, `is_complete`, and `stream`.
 
-The one intended difference from the engine path is when knowledge is read.
-Premise knowledge is snapshotted lazily, on the first premise query of each
-`inspect_next` or `advance` call. The engine reads live knowledge on every
-query. The two agree because the knowledge base does not change within one call.
-The tests check facts added between calls.
+The IR kernel reads premise knowledge through a cached IR program. The program is
+built from the engine and reused while the engine object and its revision are
+unchanged. The revision is checked at every premise query, and every change to
+facts or rules advances it. So the IR kernel answers from the same knowledge the
+engine holds at each query. The tests check facts added between calls and a rule
+provider that adds a fact in the middle of a call.
 
 Parity evidence:
 
@@ -215,8 +216,9 @@ program and executor from knowledge, measured alone), `conversion_in_run_s`
 inspection), `kernel_full_s` (construction plus the advance loop), and
 `e2e_s` (prefix workloads, through `continue_prefix`).
 
-Results on this sandbox (Intel Xeon 2.60 GHz, CPU Python, medians of 3 after 1
-warmup, commit `01899e1`):
+Results on this sandbox at commit `01899e1`, before the premise-program cache
+(Intel Xeon 2.60 GHz, CPU Python, medians of 3 after 1 warmup). The raw run is
+in `benchmark/ir_continuation_benchmark_results_before_premise_cache.json`:
 
 | Workload | Backend | Steps | Kernel, full (ms) | Inspect (ms) | Conversion inside run (ms) | Premise builds |
 |---|---|---|---|---|---|---|
@@ -233,19 +235,43 @@ warmup, commit `01899e1`):
 | chain-256 + provider | python | 258 | 257.8 | 128.3 | – | – |
 | chain-256 + provider | ir | 258 | 495.8 | 375.8 | 502.0 | 514 |
 
+Results after the premise-program cache (commit `414bcec`, same machine and
+protocol; raw run in `benchmark/ir_continuation_benchmark_results.json`). Every
+workload passed the parity gate:
+
+| Workload | Backend | Steps | Kernel, full (ms) | Inspect (ms) | Conversion inside run (ms) | Premise builds |
+|---|---|---|---|---|---|---|
+| prefix:ss-001 | python | 4 | 81.9 | 78.0 | – | – |
+| prefix:ss-001 | ir | 4 | 81.1 | 77.6 | 0.00 | 0 |
+| prefix:ss-005 | python | 4 | 76.3 | 72.8 | – | – |
+| prefix:ss-005 | ir | 4 | 75.3 | 74.2 | 0.00 | 0 |
+| chain-16 | python | 18 | 3.8 | 1.8 | – | – |
+| chain-16 | ir | 18 | 3.4 | 1.8 | 0.17 | 1 |
+| chain-16-provider | python | 18 | 3.7 | 2.0 | – | – |
+| chain-16-provider | ir | 18 | 8.5 | 4.5 | 0.16 | 1 |
+| chain-64 | python | 66 | 30.1 | 14.6 | – | – |
+| chain-64 | ir | 66 | 25.6 | 13.1 | 0.69 | 1 |
+| chain-64-provider | python | 66 | 29.9 | 14.9 | – | – |
+| chain-64-provider | ir | 66 | 39.4 | 19.9 | 0.42 | 1 |
+| chain-256 | python | 258 | 359.1 | 179.6 | – | – |
+| chain-256 | ir | 258 | 320.7 | 161.7 | 1.71 | 1 |
+| chain-256-provider | python | 258 | 347.7 | 171.6 | – | – |
+| chain-256-provider | ir | 258 | 369.4 | 184.9 | 1.62 | 1 |
+
+Timings on this host vary between runs by roughly 15%. Compare backends inside
+one run, not across runs.
+
 Reading the results:
 
 - Prefix workloads show no IR overhead beyond noise. Their rules have no
   premises, so no IR program is built. Most of their time is spent in the
   language model's rule provider, which both backends share.
-- Premise-heavy workloads pay for knowledge conversion. The IR kernel rebuilds
-  its program on every inspect and advance call, so cost grows with
-  steps × knowledge size. On chain-256, conversion accounts for about 480 ms of
-  the IR run. That is the first candidate for optimization. A cache keyed on a
-  knowledge revision would remove most of it. It has not been implemented,
-  because the measurement comes first.
-- Dynamic providers: on the IR side, the provider variant costs about 50 ms more
-  over 771 provider calls and 1,542 encoded provider rules. On the Python side,
+- Premise-heavy workloads paid for knowledge conversion, because the IR kernel
+  rebuilt its program on every call. On chain-256 that was about 480 ms of the IR
+  run. It is now cached on the knowledge revision (commit `414bcec`), so each run
+  builds the program once. Conversion falls to about 2 ms on chain-256.
+- Dynamic providers: in the earlier run (before the cache), the IR provider variant
+  cost about 50 ms more over 771 provider calls and 1,542 encoded provider rules. On the Python side,
   the provider variant measured slightly faster than static, which is below this
   run's noise. The raw samples show a spread of about ±15%.
 - None of this is a GPU result. These are CPU Python numbers, measured as a
