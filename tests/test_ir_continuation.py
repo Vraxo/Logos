@@ -288,6 +288,46 @@ class IRContinuationProviderAndLiveKnowledgeTests(unittest.TestCase):
         self.assertEqual(ir_kernel.generated, engine_kernel.generated)
 
 
+    def test_unchanged_knowledge_reuses_one_premise_program(self):
+        knowledge = InferenceEngine()
+        knowledge.add_fact("owns(Mira, bicycle)")
+        goal = Expression("Says", ("Mira",))
+        kernel = IRSymbolicContinuation(goal, _owner_rules(), knowledge=knowledge)
+        for _ in range(3):
+            kernel.inspect_next()
+            kernel.advance()
+            if kernel.is_complete:
+                break
+        self.assertEqual(1, kernel.diagnostics["premise_executor_builds"])
+
+    def test_knowledge_changed_by_a_provider_mid_call_is_seen_like_the_engine(self):
+        def world():
+            knowledge = InferenceEngine()
+            knowledge.add_fact("owns(Mira, bicycle)")
+            return knowledge
+
+        def mutating_provider(knowledge):
+            added = []
+
+            def provider(expression):
+                if not added:
+                    added.append(True)
+                    knowledge.add_fact("owns(Mira, sailboat)")
+                return ()
+
+            return provider
+
+        goal = Expression("Says", ("Mira",))
+        engine_world, ir_world = world(), world()
+        engine_kernel = SymbolicContinuation(
+            goal, _owner_rules(), knowledge=engine_world, rule_provider=mutating_provider(engine_world)
+        )
+        ir_kernel = IRSymbolicContinuation(
+            goal, _owner_rules(), knowledge=ir_world, rule_provider=mutating_provider(ir_world)
+        )
+        self.assertEqual(_transcript(engine_kernel, 6), _transcript(ir_kernel, 6))
+
+
 class IRContinuationMixedArityTests(unittest.TestCase):
     """The IR allows one arity per predicate name. The engine allows several, and the models use them."""
 

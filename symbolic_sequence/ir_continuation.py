@@ -12,11 +12,12 @@ identical decisions, tokens, alternatives, derivation counts, and proof text.
 
 Rules from ``rule_provider`` are called once per expanded expression, exactly
 like the Python kernel. Each returned rule is encoded with ``encode_rules`` and
-translated into the shared arena. Premises are answered from a snapshot of the
-knowledge base taken lazily, at the first premise query of each ``inspect_next``
-or ``advance`` call. A predicate used with several arities is keyed by
-(name, arity), which the engine's matching already requires. The Python kernel reads the live engine, and within one call
-the engine does not change, so the answers match.
+translated into the shared arena. Premises are answered from an IR program built
+from the knowledge base. The program is rebuilt only when the engine's revision
+changes, and the revision is checked at every premise query. Any change to facts
+or rules advances the revision, so the program always answers as the live engine
+does. A predicate used with several arities is keyed by (name, arity), which the
+engine's matching already requires.
 """
 from __future__ import annotations
 
@@ -127,7 +128,9 @@ class IRSymbolicContinuation:
         self._maximum_depth = maximum_depth
         self._knowledge = knowledge
         self._rule_provider = rule_provider
-        self._premise_executor: IRExecutor | None = None  # Built lazily per call; see _begin_call.
+        self._premise_executor: IRExecutor | None = None  # Built lazily; reused while the knowledge revision is unchanged.
+        self._premise_source: InferenceEngine | None = None  # Engine the executor was built from.
+        self._premise_revision = -1  # Knowledge revision the executor was built at.
         self._premise_identifiers: dict[tuple[str, int], str] = {}
         # Measurement counters, read through ``diagnostics``. They never affect results.
         self._executor_builds = 0
@@ -160,11 +163,7 @@ class IRSymbolicContinuation:
             "conversion_seconds": self._conversion_seconds,
         }
 
-    def _begin_call(self) -> None:
-        self._premise_executor = None
-
     def inspect_next(self) -> ContinuationDecision:
-        self._begin_call()
         if self._completed:
             return ContinuationDecision("complete")
 
@@ -205,7 +204,6 @@ class IRSymbolicContinuation:
         return self.inspect_next()
 
     def advance(self) -> ContinuationDecision:
-        self._begin_call()
         decision = self.predict_next_token()
 
         if decision.status == "ready":
@@ -288,11 +286,14 @@ class IRSymbolicContinuation:
             return (dict(initial),)
         if self._knowledge is None:
             return ()
-        if self._premise_executor is None:
+        if not self._premise_snapshot_is_current():
             self._executor_builds += 1
             started = perf_counter()
+            revision = self._knowledge.revision
             program, self._premise_identifiers = knowledge_to_ir(self._knowledge)
             self._premise_executor = IRExecutor(program)
+            self._premise_source = self._knowledge
+            self._premise_revision = revision
             self._conversion_seconds += perf_counter() - started
 
         solutions: list[dict[str, int]] = [dict(initial)]
@@ -319,6 +320,18 @@ class IRSymbolicContinuation:
             if not solutions:
                 break
         return tuple(solutions)
+
+    def _premise_snapshot_is_current(self) -> bool:
+        """True when the cached IR program was built from this engine at its current revision.
+
+        Every change to facts or rules advances the revision, so an unchanged revision means the
+        cached program answers exactly as a fresh conversion would.
+        """
+        return (
+            self._premise_executor is not None
+            and self._premise_source is self._knowledge
+            and self._premise_revision == self._knowledge.revision
+        )
 
     def _query_premise(self, predicate: str, arguments: tuple[str, ...]):
         identifier = self._premise_identifiers.get((predicate, len(arguments)))

@@ -80,7 +80,7 @@ Full continuation is repeated `advance` until a decision is `complete`, `limit`,
 
 ## Knowledge updates and rule providers
 
-- The Python kernel reads the live engine. The IR kernel takes a snapshot of the knowledge base at the first premise query of each `inspect_next` or `advance` call. Within one call the engine does not change, so both answer the same premise queries. A knowledge update between calls must be visible to the next call on both backends.
+- The Python kernel reads the live engine. The IR kernel answers premise queries from an IR program built from the engine. The program is reused while the engine object and its revision are unchanged. The revision is checked at every premise query, so a change made at any point, between calls or inside a call (for example by a rule provider), is seen by the next premise query on both backends. `test_knowledge_changed_by_a_provider_mid_call_is_seen_like_the_engine` checks the mid-call case.
 - A `rule_provider` is called once per expanded expression, on both backends. Each returned rule is encoded with `encode_rules`. Both kernels call the provider for the same expressions, in the same order. `test_provider_is_called_for_every_expansion` checks the exact call sequence. The IR kernel also reports its call count in `diagnostics`.
 - Premises that mix arities are supported for the continuation kernel. The `premise_backend="ir"` option of `SymbolicContinuation` still raises `IRValidationError` on mixed arities. That limit is intentional and is tested.
 
