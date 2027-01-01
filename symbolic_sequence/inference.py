@@ -89,20 +89,30 @@ class InferenceEngine:
     def __init__(self, stream: TokenStream | None = None) -> None:
         self.stream = stream if stream is not None else TokenStream()
         self._facts: set[Atom] = set()
+        self._facts_by_predicate: dict[str, set[Atom]] = {}
         self._rules: list[Rule] = []
+        self._revision = 0
         self._rule_ids = count()
 
     def add_fact(self, expression: str) -> bool:
         return self.add_fact_atom(parse_atom(expression))
+
+    @property
+    def revision(self) -> int:
+        """Return the version of the fact and rule knowledge store."""
+        return self._revision
 
     def add_fact_atom(self, fact: Atom) -> bool:
         """Store a typed ground atom without restricting its terms to identifiers."""
         self._validate_atom(fact)
         if _variables(fact):
             raise ValueError("Stored facts must contain only concrete terms.")
-        before = len(self._facts)
+        if fact in self._facts:
+            return False
         self._facts.add(fact)
-        return len(self._facts) != before
+        self._facts_by_predicate.setdefault(fact.predicate, set()).add(fact)
+        self._revision += 1
+        return True
 
     def retract_fact(self, expression: str) -> bool:
         return self.retract_fact_atom(parse_atom(expression))
@@ -115,6 +125,11 @@ class InferenceEngine:
         if fact not in self._facts:
             return False
         self._facts.remove(fact)
+        predicate_facts = self._facts_by_predicate[fact.predicate]
+        predicate_facts.remove(fact)
+        if not predicate_facts:
+            del self._facts_by_predicate[fact.predicate]
+        self._revision += 1
         return True
 
     def add_rule(self, expression: str) -> bool:
@@ -129,6 +144,7 @@ class InferenceEngine:
         rule = Rule(head, body)
         if rule in self._rules: return False
         self._rules.append(rule)
+        self._revision += 1
         return True
 
     def query(self, expression: str) -> tuple[Substitution, ...]:
@@ -170,7 +186,10 @@ class InferenceEngine:
         key = _variant_key(resolved)
         if key in ancestors: return
         ancestors = ancestors | {key}
-        for fact in self.facts():
+        for fact in sorted(
+            self._facts_by_predicate.get(resolved.predicate, ()),
+            key=lambda item: item.arguments,
+        ):
             result = _unify(resolved, fact, subst)
             if result is not None: yield result
         for rule in self._rules:

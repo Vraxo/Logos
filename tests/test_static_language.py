@@ -78,6 +78,63 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
 
         self.assertEqual("true", self.model.evaluate_meanings(parsed.meanings).status)
 
+    def test_cached_grammar_entries_refresh_after_knowledge_changes(self):
+        original = self.model._productions_for_symbol(
+            "Sentence",
+            continuation_only=True,
+        )
+        records = self.model.knowledge.query_atom(
+            Atom("grammar_production", ("Sentence", "?name", "?payload", "true"))
+        )
+        self.assertTrue(records)
+        fact = Atom(
+            "grammar_production",
+            ("Sentence", records[0]["?name"], records[0]["?payload"], "true"),
+        )
+
+        self.assertTrue(self.model.knowledge.retract_fact_atom(fact))
+        updated = self.model._productions_for_symbol(
+            "Sentence",
+            continuation_only=True,
+        )
+        self.assertEqual(len(original) - 1, len(updated))
+
+        self.assertTrue(self.model.knowledge.add_fact_atom(fact))
+        restored = self.model._productions_for_symbol(
+            "Sentence",
+            continuation_only=True,
+        )
+        self.assertEqual(original, restored)
+
+    def test_cached_grammar_entries_do_not_leak_across_knowledge_engines(self):
+        from symbolic_sequence.inference import InferenceEngine
+
+        original = self.model._productions_for_symbol("Sentence", continuation_only=True)
+        self.assertTrue(original)
+        # Grammar lookups read stored facts, so no rule may derive them for this check to be valid.
+        self.assertFalse(
+            any(rule.head.predicate in {"grammar_production", "lexical_entry"} for rule in self.model.knowledge.rules())
+        )
+        removed = self.model.knowledge.query_atom(
+            Atom("grammar_production", ("Sentence", "?name", "?payload", "true"))
+        )[0]
+        removed_fact = Atom("grammar_production", ("Sentence", removed["?name"], removed["?payload"], "true"))
+        replacement = InferenceEngine()
+        for fact in self.model.knowledge.facts():
+            if fact != removed_fact:
+                replacement.add_fact_atom(fact)
+        # Pad with unrelated facts until both engines report the same revision, so a
+        # revision-only check could not tell them apart.
+        padding = 0
+        while replacement.revision < self.model.knowledge.revision:
+            padding += 1
+            replacement.add_fact_atom(Atom("padding", (str(padding),)))
+        self.assertEqual(self.model.knowledge.revision, replacement.revision)
+        self.model.knowledge = replacement
+
+        updated = self.model._productions_for_symbol("Sentence", continuation_only=True)
+        self.assertEqual(len(original) - 1, len(updated))
+
     def test_grammar_lexicon_and_verb_frames_are_shared_inference_facts(self):
         self.assertTrue(
             self.model.knowledge.query_atom(
