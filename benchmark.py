@@ -14,6 +14,7 @@ from typing import Any
 
 from chat import _format_generation
 from symbolic_sequence import SymbolicConversationModel
+from symbolic_sequence.continuation_backend import DEFAULT_BACKEND
 from symbolic_sequence.tool_execution import finish_tool_sequence
 from workspace_tools import register_workspace_tools
 
@@ -81,10 +82,13 @@ def _finish_tool_call(model, result, trace):
     )
 
 
-def run_case_with_trace(case):
-    """Run a case through the same conversation model used by the REPL."""
+def run_case_with_trace(case, *, continuation_backend=DEFAULT_BACKEND):
+    """Run a case through the same conversation model used by the REPL.
+
+    ``continuation_backend`` selects the kernel explicitly. The default is the Python reference.
+    """
     with TemporaryDirectory() as workspace:
-        model = SymbolicConversationModel()
+        model = SymbolicConversationModel(continuation_backend=continuation_backend)
         register_workspace_tools(model, workspace)
         trace = []
 

@@ -129,14 +129,127 @@ variables, and premise-free rules.
 
 Limits of this slice:
 
-- Only premise queries use the IR. The rewrite kernel, nested `Expression`
-  terms, and token decisions remain in Python. Nested expressions have no IR
-  encoding yet.
-- The IR backend snapshots the knowledge base when the continuation is
-  created. Facts or rules added to the engine afterwards are not seen.
-- The IR requires each predicate to have one arity. The engine accepts mixed
-  arities, so a knowledge base with `owns/2` and `owns/1` fails loudly under
-  the IR backend.
+- This option is narrower than `continuation_backend` (below). It changes only
+  premise evaluation, and it snapshots knowledge at construction. Prefer
+  `continuation_backend="ir"`. It is kept unchanged so that its tests remain
+  valid.
+- Under this option, a predicate used with several arities still fails loudly
+  (`IRValidationError`). `continuation_backend="ir"` does not have this
+  limitation, because it keys each name and arity separately (see below).
+
+## IR-native continuation kernel (`ir_continuation.py`)
+
+`IRSymbolicContinuation` runs the same algorithm as `SymbolicContinuation` over
+IR term nodes. Rules come from `encode_rules`, and provider rules are encoded
+the same way at each expansion. Premises are answered by `IRExecutor`.
+
+It is opt-in and separate. `SymbolicContinuation` is unchanged. Its interface
+matches the one the conversation model uses: `inspect_next`, `predict_next_token`,
+`advance`, `generated`, `is_complete`, and `stream`.
+
+The one intended difference from the engine path is when knowledge is read.
+Premise knowledge is snapshotted lazily, on the first premise query of each
+`inspect_next` or `advance` call. The engine reads live knowledge on every
+query. The two agree because the knowledge base does not change within one call.
+The tests check facts added between calls.
+
+Parity evidence:
+
+- `tests/test_ir_continuation.py`: scenario tests, plus 150 seeded random
+  programs with premises and knowledge bases. Both kernels must produce identical
+  decisions, tokens, alternatives, derivation counts, proof text, and exception
+  types.
+- `benchmark/ir_capability_parity.py` swaps the IR kernel into the conversation
+  model and the static language prefix model, then runs all 81 capability cases
+  through both kernels. Responses and traces must match exactly. The full run
+  is recorded in `benchmark/ir_capability_parity_report.json` (81 of 81 identical:
+  8 continuation, 69 dialogue, 4 goal). `tests/test_ir_capability_parity.py` runs
+  the four fast continuation cases.
+
+Speed: on the continuation cases the IR kernel runs at about the same speed as
+the Python kernel. This is a CPU Python implementation, with no acceleration.
+The IR kernel is not faster yet.
+
+## Selecting the continuation backend
+
+`continuation_backend.py` is the only place that chooses a kernel:
+
+- `"python"` (default): `SymbolicContinuation`, the semantic reference.
+- `"ir"` (explicit opt-in): `IRSymbolicContinuation`.
+
+It is exposed through the application APIs. `SymbolicConversationModel(continuation_backend=...)`
+drives every continuation the model creates: dialogue, goals, tool sequences,
+and prefix continuation. `SymbolicLanguageContinuation(continuation_backend=...)`
+does the same for prefix continuation on its own. `chat.py` takes
+`--continuation-backend {python,ir}`. `benchmark.run_case_with_trace` takes the
+same keyword. The conversation model's `start_continuation` accepts either
+kernel type. Nothing is selected by patching module globals.
+
+Mixed arities: the IR program allows one arity per predicate name. The engine
+allows several, and the default conversation knowledge uses `tool_effect` with
+arities 2 and 3. `knowledge_to_ir` therefore gives each (name, arity) pair its
+own generated predicate name, chosen to avoid every existing name. This is
+exact, because the engine already matches a query only against facts and rule
+heads with the same name and arity. It needs no change to the IR schema or to
+its version. `tests/test_ir_continuation.py` checks this against the engine on
+randomized mixed-arity knowledge, and `tests/test_continuation_backend.py`
+checks a premise rule over the real conversation knowledge.
+
+Parity evidence: `benchmark/ir_capability_parity.py` runs all 81 capability
+cases through `continuation_backend="python"` and `"ir"`. Responses and traces
+must match exactly. `benchmark/ir_capability_parity_report.json` stores the
+result. This is parity evidence only. It is not approval. Approval is a separate
+human review step, described in `BENCHMARK.md`.
+
+## Continuation overhead (`benchmark/ir_continuation_benchmark.py`)
+
+The benchmark times both backends on the same inputs. Each workload first
+passes an exact parity gate: decisions, tokens, proofs, and end-to-end responses
+must match, or nothing is timed. Raw samples and environment metadata are stored
+in `benchmark/ir_continuation_benchmark_results.json`.
+
+Metrics: `construct_s` (kernel construction), `conversion_s` (building the IR
+program and executor from knowledge, measured alone), `conversion_in_run_s`
+(the conversion time inside one full run, summed over every rebuild),
+`inspect_s` and `advance_s` (totals over a full run; `advance` includes its own
+inspection), `kernel_full_s` (construction plus the advance loop), and
+`e2e_s` (prefix workloads, through `continue_prefix`).
+
+Results on this sandbox (Intel Xeon 2.60 GHz, CPU Python, medians of 3 after 1
+warmup, commit `01899e1`):
+
+| Workload | Backend | Steps | Kernel, full (ms) | Inspect (ms) | Conversion inside run (ms) | Premise builds |
+|---|---|---|---|---|---|---|
+| prefix ss-001 | python | 4 | 5 996 | 2 868 | 0 (no premises) | 0 |
+| prefix ss-001 | ir | 4 | 5 197 | 2 387 | 0 (no premises) | 0 |
+| prefix ss-005 | python | 4 | 4 664 | 2 163 | 0 (no premises) | 0 |
+| prefix ss-005 | ir | 4 | 4 061 | 2 167 | 0 (no premises) | 0 |
+| chain-16 | python | 18 | 3.1 | 1.6 | – | – |
+| chain-16 | ir | 18 | 5.0 | 3.6 | 3.8 | 34 |
+| chain-64 | python | 66 | 30.6 | 15.5 | – | – |
+| chain-64 | ir | 66 | 39.9 | 30.1 | 38.9 | 130 |
+| chain-256 | python | 258 | 322.9 | 160.1 | – | – |
+| chain-256 | ir | 258 | 435.1 | 340.8 | 481.2 | 514 |
+| chain-256 + provider | python | 258 | 257.8 | 128.3 | – | – |
+| chain-256 + provider | ir | 258 | 495.8 | 375.8 | 502.0 | 514 |
+
+Reading the results:
+
+- Prefix workloads show no IR overhead beyond noise. Their rules have no
+  premises, so no IR program is built. Most of their time is spent in the
+  language model's rule provider, which both backends share.
+- Premise-heavy workloads pay for knowledge conversion. The IR kernel rebuilds
+  its program on every inspect and advance call, so cost grows with
+  steps × knowledge size. On chain-256, conversion accounts for about 480 ms of
+  the IR run. That is the first candidate for optimization. A cache keyed on a
+  knowledge revision would remove most of it. It has not been implemented,
+  because the measurement comes first.
+- Dynamic providers: on the IR side, the provider variant costs about 50 ms more
+  over 771 provider calls and 1,542 encoded provider rules. On the Python side,
+  the provider variant measured slightly faster than static, which is below this
+  run's noise. The raw samples show a spread of about ±15%.
+- None of this is a GPU result. These are CPU Python numbers, measured as a
+  baseline for the representation.
 
 ## Overhead measurement
 
@@ -151,4 +264,9 @@ they are not a capability approval.
 Phase 1 covers the data model, validation, and serialization. The executor
 above covers only atomic queries, and its proofs are not yet part of the
 serialized state. The existing Python implementation remains the semantic
-reference.
+reference, and it is the default backend.
+
+Phase 2 status: the IR continuation backend is selectable through the
+application APIs and is verified against the Python reference. Parity is not
+approval. Human approval of expected behavior is separate, and the proof-atom
+table decision is deferred to Phase 4.

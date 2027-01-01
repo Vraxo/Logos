@@ -8,7 +8,9 @@ import json
 from pathlib import Path
 from typing import Any
 
+from .continuation_backend import CONTINUATION_TYPES, DEFAULT_BACKEND, create_continuation, validate_backend
 from .dialogue_planner import DialoguePlan, DialoguePlanner
+from .ir_continuation import IRSymbolicContinuation
 from .inference import Atom, InferenceEngine
 from .static_language import SymbolicLanguageContinuation
 from .stream import TokenStream
@@ -49,11 +51,27 @@ class SymbolicConversationModel:
     It does not choose tools for the model.
     """
 
-    def __init__(self, language_knowledge: Mapping[str, Any] | None = None) -> None:
+    def __init__(
+        self,
+        language_knowledge: Mapping[str, Any] | None = None,
+        *,
+        continuation_backend: str = DEFAULT_BACKEND,
+    ) -> None:
+        """Create a conversation model.
+
+        ``continuation_backend`` selects the symbolic kernel for every continuation
+        this model creates, including prefix continuation through the language model.
+        ``"python"`` is the default reference. ``"ir"`` is an explicit opt-in.
+        """
         self._language_knowledge = language_knowledge
+        self._continuation_backend = validate_backend(continuation_backend)
         self.stream = TokenStream()
         self.knowledge = InferenceEngine(stream=self.stream)
-        self.language = SymbolicLanguageContinuation(language_knowledge, inference=self.knowledge)
+        self.language = SymbolicLanguageContinuation(
+            language_knowledge,
+            inference=self.knowledge,
+            continuation_backend=self._continuation_backend,
+        )
         self.dialogue = DialoguePlanner(self.language)
         self.tools = ToolRegistry()
         self.tools.bind_knowledge(self.knowledge)
@@ -70,6 +88,11 @@ class SymbolicConversationModel:
         self._pending_goals: tuple[Mapping[str, Any], ...] = ()
         self._pending_goal_index = 0
         self._last_tool_result: ToolResult | None = None
+
+    @property
+    def continuation_backend(self) -> str:
+        """Name of the continuation kernel in use: ``"python"`` or ``"ir"``."""
+        return self._continuation_backend
 
     @property
     def has_continuation(self) -> bool:
@@ -95,7 +118,7 @@ class SymbolicConversationModel:
         self._tool_name = None
         self._tool_alternatives = ()
         self._set_goal_arguments({})
-        self._continuation = SymbolicContinuation(
+        self._continuation = create_continuation(self._continuation_backend,
             Expression("ConversationResponse"),
             (),
             knowledge=self.knowledge,
@@ -123,7 +146,7 @@ class SymbolicConversationModel:
         rule_provider: Callable[[Expression], Iterable[SequenceRewriteRule]] | None = None,
     ) -> None:
         """Start a general symbolic derivation over the current shared stream."""
-        continuation = SymbolicContinuation(
+        continuation = create_continuation(self._continuation_backend,
             goal,
             rules,
             knowledge=self.knowledge,
@@ -134,14 +157,14 @@ class SymbolicConversationModel:
 
     def start_continuation(
         self,
-        continuation: SymbolicContinuation,
+        continuation: SymbolicContinuation | IRSymbolicContinuation,
         *,
         response_type: str = "symbolic-continuation",
     ) -> None:
         """Adopt a domain-backed continuation without taking over its generation."""
         self._ensure_idle()
-        if not isinstance(continuation, SymbolicContinuation):
-            raise TypeError("A conversation continuation must be SymbolicContinuation.")
+        if not isinstance(continuation, CONTINUATION_TYPES):
+            raise TypeError("A conversation continuation must be a supported symbolic continuation.")
         if continuation.stream is not self.stream:
             raise ValueError("A continuation must use the conversation's shared stream.")
         self._generated = []
@@ -267,7 +290,7 @@ class SymbolicConversationModel:
         self._tool_alternatives = ()
         self._generated = []
         self._response_type = "tool_call"
-        self._continuation = SymbolicContinuation(
+        self._continuation = create_continuation(self._continuation_backend,
             Expression("ToolCallReady", (goal.predicate, *goal.arguments)),
             (),
             knowledge=self.knowledge,
@@ -341,7 +364,7 @@ class SymbolicConversationModel:
         self._tool_alternatives = ()
         self._generated = []
         self._response_type = "tool_call"
-        self._continuation = SymbolicContinuation(
+        self._continuation = create_continuation(self._continuation_backend,
             Expression("ToolCallReady", (goal_atom.predicate, *goal_atom.arguments)),
             (),
             knowledge=self.knowledge,
@@ -360,7 +383,7 @@ class SymbolicConversationModel:
         self._pending_goal_index = 0
         self._generated = []
         self._response_type = "tool_result"
-        self._continuation = SymbolicContinuation(
+        self._continuation = create_continuation(self._continuation_backend,
             Expression("ToolResultResponse"),
             (),
             knowledge=self.knowledge,
@@ -379,6 +402,7 @@ class SymbolicConversationModel:
         self.language = SymbolicLanguageContinuation(
             self._language_knowledge,
             inference=self.knowledge,
+            continuation_backend=self._continuation_backend,
         )
         self.dialogue = DialoguePlanner(self.language)
         self._continuation = None
@@ -419,7 +443,7 @@ class SymbolicConversationModel:
                 tuple(Terminal(symbol) for symbol in output),
             ))
 
-        self._continuation = SymbolicContinuation(goal, rules, stream=self.stream)
+        self._continuation = create_continuation(self._continuation_backend, goal, rules, stream=self.stream)
         self._last_status = "ready"
 
     def _conversation_rules_for(
