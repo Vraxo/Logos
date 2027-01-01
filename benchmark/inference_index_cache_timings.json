@@ -1,0 +1,42 @@
+{
+  "description": "Predicate index, knowledge revision counter, and revision-keyed grammar/lexicon caches (ported from PR #11). Python continuation backend. Timings are raw wall-clock seconds, two samples per case, run one tree after another on the same machine.",
+  "environment": {
+    "python": "3.11.2",
+    "cpu": "x86_64"
+  },
+  "timings_seconds": {
+    "base_main_92f4ade": {
+      "ss-001": [
+        8.183131849999995,
+        8.713988551999932
+      ],
+      "ss-004": [
+        100.66980407000005,
+        102.60871746800001
+      ],
+      "ss-007": [
+        236.75323774600008,
+        240.65340458600008
+      ]
+    },
+    "port": {
+      "ss-001": [
+        0.1205846829998336,
+        0.12480822399993485
+      ],
+      "ss-004": [
+        0.9601488600001176,
+        0.9283774170000925
+      ],
+      "ss-007": [
+        2.1670995790000234,
+        2.184340802999941
+      ]
+    }
+  },
+  "parity_all_81_cases": {
+    "base_vs_port_responses_and_traces_identical": true,
+    "mismatches": [],
+    "cases": 81
+  }
+}
